@@ -269,6 +269,9 @@ async function generateImage(prompt, accessToken) {
   return 'data:' + (data.mimeType || 'image/png') + ';base64,' + data.image;
 }
 
+const isGhIntent = (t) =>
+  /github|гитхаб|гит\s?хаб|репозитор|\brepo\b|\brepos\b|коммит|commit|\bissues?\b|pull request|мой проект|мои проекты|my project|менің жоба|\b[\w.-]+\/[\w.-]+\b.*(файл|file|код|code)/i.test(t);
+
 const isImage = (f) => !!f && !!f.mimeType && f.mimeType.indexOf('image/') === 0;
 const isVideo = (f) => !!f && !!f.mimeType && f.mimeType.indexOf('video/') === 0;
 
@@ -938,6 +941,11 @@ function Main() {
         }
         const imageData = await generateImage(text, authData.session.access_token);
         reply = { role: 'model', text: 'Готово. Вот изображение:', imageData };
+      } else if (ghToken && !userMsg.file && isGhIntent(text)) {
+        // Жай чатта GitHub туралы жазса — ИИ өзі репозиторийді оқиды/өзгертеді
+        ghHist.current.push({ role: 'user', content: text });
+        const answer = await ghAgent(ghHist.current, ghToken, ghConfirm, () => {}, ghName);
+        reply = { role: 'model', text: answer };
       } else {
         const useModel = model === 'pro' && !q.premium && !q.dev ? 'auto' : model;
         const answer = await askGemini(API_KEY, await withData(next), profile ? profile.name : '', q.premium, useModel);
@@ -1044,7 +1052,7 @@ function Main() {
         return;
       }
       ghHist.current.push({ role: 'user', content: text });
-      const answer = await ghAgent(ghHist.current, ghToken, ghConfirm, setGhStatus);
+      const answer = await ghAgent(ghHist.current, ghToken, ghConfirm, setGhStatus, ghName);
       setGhMsgs((m) => m.concat([{ role: 'model', text: answer }]));
     } catch (e) {
       Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);

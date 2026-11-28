@@ -115,7 +115,8 @@ const TOOLS = [
 
 const cut = (s, n) => (s.length > n ? s.slice(0, n) + '\n…[truncated]' : s);
 
-async function runTool(name, a, token, confirm) {
+async function runTool(name, a, token, confirm, login) {
+  if (a && typeof a.repo === 'string' && a.repo && a.repo.indexOf('/') < 0 && login) a = { ...a, repo: login + '/' + a.repo };
   switch (name) {
     case 'list_repos': {
       const r = await gh(token, '/user/repos?sort=updated&per_page=30');
@@ -165,10 +166,10 @@ const SYS =
   'Reply in the language the user writes in (Kazakh, Russian, English, ...). Before changing a file, read it first and then write the COMPLETE updated content with write_file (the user confirms each change). ' +
   'Keep answers short and concrete; use ``` code blocks with a language tag.';
 
-const MODELS = ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'];
+const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'];
 
 async function chat(messages) {
-  let lastErr = 'AI error';
+  let lastErr = '';
   for (const model of MODELS) {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -177,17 +178,18 @@ async function chat(messages) {
     });
     const json = await res.json().catch(() => ({}));
     if (res.ok && json.choices && json.choices[0]) return json.choices[0].message;
-    lastErr = 'Groq ' + res.status + ': ' + ((json.error && json.error.message) || '');
+    // Алғашқы қатені сақтаймыз (келесі модельдердің 404-і оны жасырмасын)
+    if (!lastErr) lastErr = 'Groq ' + res.status + ': ' + ((json.error && json.error.message) || '');
     if (![429, 400, 404, 503].includes(res.status)) break;
   }
-  throw new Error(lastErr);
+  throw new Error(lastErr || 'AI error');
 }
 
 // hist — OpenAI форматындағы хабарламалар (жүйелік хабарламасыз). Соңғы жауап мәтінін қайтарады.
-export async function ghAgent(hist, token, confirm, onStatus) {
+export async function ghAgent(hist, token, confirm, onStatus, login) {
   if (!GROQ_KEY) throw new Error('GROQ_KEY жоқ');
   for (let step = 0; step < 8; step++) {
-    const msg = await chat([{ role: 'system', content: SYS }].concat(hist.slice(-30)));
+    const msg = await chat([{ role: 'system', content: SYS + (login ? ' The user\'s GitHub login is ' + login + '. If a repository is given without an owner, the owner is ' + login + '. If the user does not name a repository, call list_repos and pick the most likely one yourself instead of asking.' : '') }].concat(hist.slice(-30)));
     const calls = msg.tool_calls || [];
     hist.push({ role: 'assistant', content: msg.content || '', ...(calls.length ? { tool_calls: calls } : {}) });
     if (!calls.length) return msg.content || '';
@@ -196,7 +198,7 @@ export async function ghAgent(hist, token, confirm, onStatus) {
       try { args = JSON.parse(c.function.arguments || '{}'); } catch (e) {}
       if (onStatus) onStatus(c.function.name + (args.repo ? ' · ' + args.repo : '') + (args.path ? '/' + args.path : ''));
       let out;
-      try { out = await runTool(c.function.name, args, token, confirm); } catch (e) { out = 'Error: ' + e.message; }
+      try { out = await runTool(c.function.name, args, token, confirm, login); } catch (e) { out = 'Error: ' + e.message; }
       hist.push({ role: 'tool', tool_call_id: c.id, content: cut(String(out), 14000) });
     }
   }
