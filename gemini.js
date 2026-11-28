@@ -23,7 +23,7 @@ const e = (k) => (E[LANG] || E.kk)[k];
 // OpenAI үйлесімді сервистер (мәтін мен код үшін). Модель аты өзгерсе, осы жерде түзетіңіз
 const PROVIDERS = [
   { name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', key: CEREBRAS_KEY, models: ['gpt-oss-120b', 'llama3.1-8b'] },
-  { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: ['openai/gpt-oss-120b', 'llama-3.3-70b-versatile'] },
+  { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'] },
 ];
 
 const SYSTEM = (name, premium) =>
@@ -112,8 +112,8 @@ async function askCompat(p, messages, userName, premium) {
       continue;
     }
     lastError = p.name + ': ' + ((json.error && json.error.message) || res.status);
-    // 404 — модель жоқ, келесісін көреміз; басқа қате — келесі сервиске өтеміз
-    if (res.status !== 404) break;
+    // 401/403 — кілт қате: келесі сервиске; қалған қателер (404, 413, 429, 5xx) — келесі модельді көреміз
+    if (res.status === 401 || res.status === 403) break;
   }
   throw new Error(lastError);
 }
@@ -156,12 +156,31 @@ export async function askGemini(apiKey, allMessages, userName, premium) {
   let messages = allMessages.slice(-20);
   while (messages.length > 1 && messages[0].role === 'model') messages = messages.slice(1);
   const hasFile = messages.some((m) => m.file && m.file.data);
+  // Тегін Groq лимиті аз: ескі хабарламаларды қысқартамыз
+  const compactMsgs = () => {
+    let budget = 14000;
+    const out = [];
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      let t = m.text || '';
+      const cap = i === messages.length - 1 ? 8000 : 1800;
+      if (t.length > cap) t = t.slice(0, cap) + '…';
+      budget -= t.length;
+      if (budget < 0 && out.length) break;
+      out.unshift({ ...m, text: t });
+    }
+    while (out.length > 1 && out[0].role === 'model') out.shift();
+    return out;
+  };
+  let compatErr = '';
   const viaCompat = async () => {
+    const slim = compactMsgs();
     for (const p of PROVIDERS) {
       if (!p.key) continue;
       try {
-        return await askCompat(p, messages, userName, premium);
+        return await askCompat(p, slim, userName, premium);
       } catch (e) {
+        compatErr = compatErr || e.message;
         console.log(e.message);
       }
     }
@@ -177,12 +196,17 @@ export async function askGemini(apiKey, allMessages, userName, premium) {
       }
       const r = await viaCompat();
       if (r) return r;
-      throw e;
+      throw new Error((compatErr ? compatErr + ' | ' : '') + 'Gemini: ' + e.message);
     }
   }
   if (!hasFile) {
     const r = await viaCompat();
     if (r) return r;
+    try {
+      return await askGoogle(apiKey, messages, userName, false);
+    } catch (e) {
+      throw new Error((compatErr ? compatErr + ' | ' : '') + 'Gemini: ' + e.message);
+    }
   }
   if (hasFile) {
     try {
