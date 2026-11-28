@@ -1,4 +1,4 @@
-import { CEREBRAS_KEY, GROQ_KEY } from './config';
+import { CEREBRAS_KEY, GROQ_KEY, MISTRAL_KEY } from './config';
 
 // Gemini API-мен жұмыс. Тарих: [{ role: 'user' | 'model', text, file?: { name, mimeType, data } }]
 // Квота таусылса (429), келесі модельге автоматты түрде ауысады
@@ -22,6 +22,7 @@ const e = (k) => (E[LANG] || E.kk)[k];
 
 // OpenAI үйлесімді сервистер (мәтін мен код үшін). Модель аты өзгерсе, осы жерде түзетіңіз
 const PROVIDERS = [
+  { name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', key: MISTRAL_KEY, models: ['mistral-large-latest', 'mistral-small-latest'] },
   { name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', key: CEREBRAS_KEY, models: ['gpt-oss-120b', 'llama3.1-8b'] },
   { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'] },
 ];

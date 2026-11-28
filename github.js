@@ -1,5 +1,5 @@
 // GitHub интеграциясы: Device Flow арқылы кіру + ИИ-агент (репозиторийді оқу/өзгерту)
-import { GROQ_KEY, GITHUB_CLIENT_ID } from './config';
+import { GROQ_KEY, MISTRAL_KEY, GITHUB_CLIENT_ID } from './config';
 
 const GH = 'https://api.github.com';
 
@@ -169,25 +169,29 @@ const SYS =
 const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'];
 
 async function chat(messages) {
+  const targets = [];
+  if (MISTRAL_KEY) targets.push({ name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', key: MISTRAL_KEY, models: ['mistral-large-latest', 'mistral-small-latest'] });
+  if (GROQ_KEY) targets.push({ name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: MODELS });
   let lastErr = '';
-  for (const model of MODELS) {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + GROQ_KEY },
-      body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', max_tokens: 4096 }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && json.choices && json.choices[0]) return json.choices[0].message;
-    // Алғашқы қатені сақтаймыз (келесі модельдердің 404-і оны жасырмасын)
-    if (!lastErr) lastErr = 'Groq ' + res.status + ': ' + ((json.error && json.error.message) || '');
-    if (![429, 400, 404, 503].includes(res.status)) break;
+  for (const t of targets) {
+    for (const model of t.models) {
+      const res = await fetch(t.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t.key },
+        body: JSON.stringify({ model, messages, tools: TOOLS, tool_choice: 'auto', max_tokens: 4096 }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.choices && json.choices[0]) return json.choices[0].message;
+      if (!lastErr) lastErr = t.name + ' ' + res.status + ': ' + ((json.error && json.error.message) || json.message || '');
+      if (res.status === 401 || res.status === 403) break;
+    }
   }
   throw new Error(lastErr || 'AI error');
 }
 
 // hist — OpenAI форматындағы хабарламалар (жүйелік хабарламасыз). Соңғы жауап мәтінін қайтарады.
 export async function ghAgent(hist, token, confirm, onStatus, login) {
-  if (!GROQ_KEY) throw new Error('GROQ_KEY жоқ');
+  if (!GROQ_KEY && !MISTRAL_KEY) throw new Error('AI кілті жоқ');
   for (let step = 0; step < 8; step++) {
     const msg = await chat([{ role: 'system', content: SYS + (login ? ' The user\'s GitHub login is ' + login + '. If a repository is given without an owner, the owner is ' + login + '. If the user does not name a repository, call list_repos and pick the most likely one yourself instead of asking.' : '') }].concat(hist.slice(-30)));
     const calls = msg.tool_calls || [];
