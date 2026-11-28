@@ -12,7 +12,8 @@ import * as Clipboard from 'expo-clipboard';
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
 import { askGemini, setGeminiLang, transcribeAudio } from './gemini';
-import { BUY_URL } from './config';
+import { BUY_URL, GITHUB_CLIENT_ID } from './config';
+import { ghStartLogin, ghPollToken, ghUser, ghAgent } from './github';
 import { supabase, configured } from './supabase';
 
 // ҚАУІПСІЗДІК: кілтті кодқа жазбаңыз. Оны .env файлына қойыңыз:
@@ -118,7 +119,7 @@ const STR = {
     premiumActive: 'Premium белсенді',
     premiumActiveMsg: (p) => 'Күніне ' + p + ' сұрақ және ең күшті модель қосулы.',
     until: 'Мерзімі', clearAll: 'Барлық чатты өшіру', logoutBtn: 'Аккаунттан шығу', language: 'Тіл',
-    chooseLang: 'Тілді таңдаңыз', codeTitle: 'Code', codeAsk: 'Қандай код керек?', codeRun: 'Код жазу', imgTitle: 'Сурет', imgAsk: 'Қандай сурет салу керек? (мысалы: күн батқан тау)', imgRun: 'Сурет жасау', imgFail: 'Сурет жүктелмеді. Қайталап көріңіз',
+    chooseLang: 'Тілді таңдаңыз', codeTitle: 'Code', codeAsk: 'Қандай код керек?', codeRun: 'Код жазу', imgTitle: 'Сурет', imgAsk: 'Қандай сурет салу керек? (мысалы: күн батқан тау)', imgRun: 'Сурет жасау', imgFail: 'Сурет жүктелмеді. Қайталап көріңіз', ghTitle: 'GitHub', ghLogin: 'GitHub арқылы кіру', ghCodeHint: 'Бетті ашып, мына кодты енгізіңіз:', ghOpen: 'github.com/login/device ашу', ghWait: 'Растауды күтуде…', ghLogout: 'GitHub-тан шығу', ghAsk: 'Репозиторий туралы сұраңыз немесе кодты өзгертуді сұраңыз', ghNoId: 'config.js ішіне GITHUB_CLIENT_ID қосыңыз', ghAllow: 'Орындау', ghDeny: 'Бас тарту',
     theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Тарифке қарай таңдалады', modelFast: 'Жылдам', modelFastD: 'Тез жауап береді',
     modelPro: 'Күшті', modelProD: 'Күрделі тапсырмаларға (Premium)', proOnly: 'Күшті модель тек Premium-да қолжетімді',
@@ -163,7 +164,7 @@ const STR = {
     premiumActive: 'Premium активен',
     premiumActiveMsg: (p) => p + ' вопросов в день и самая сильная модель включены.',
     until: 'Действует до', clearAll: 'Удалить все чаты', logoutBtn: 'Выйти из аккаунта', language: 'Язык',
-    chooseLang: 'Выберите язык', codeTitle: 'Code', codeAsk: 'Какой код нужен?', codeRun: 'Написать код', imgTitle: 'Картинки', imgAsk: 'Что нарисовать? (например: горы на закате)', imgRun: 'Создать картинку', imgFail: 'Картинка не загрузилась. Попробуйте ещё раз',
+    chooseLang: 'Выберите язык', codeTitle: 'Code', codeAsk: 'Какой код нужен?', codeRun: 'Написать код', imgTitle: 'Картинки', imgAsk: 'Что нарисовать? (например: горы на закате)', imgRun: 'Создать картинку', imgFail: 'Картинка не загрузилась. Попробуйте ещё раз', ghTitle: 'GitHub', ghLogin: 'Войти через GitHub', ghCodeHint: 'Откройте страницу и введите этот код:', ghOpen: 'Открыть github.com/login/device', ghWait: 'Ждём подтверждения…', ghLogout: 'Выйти из GitHub', ghAsk: 'Спросите про репозиторий или попросите изменить код', ghNoId: 'Добавьте GITHUB_CLIENT_ID в config.js', ghAllow: 'Выполнить', ghDeny: 'Отмена',
     theme: 'Тема', dark: 'Тёмная', light: 'Светлая',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Выбирается по тарифу', modelFast: 'Быстрая', modelFastD: 'Отвечает быстро',
     modelPro: 'Мощная', modelProD: 'Для сложных задач (Premium)', proOnly: 'Мощная модель доступна только в Premium',
@@ -208,7 +209,7 @@ const STR = {
     premiumActive: 'Premium is active',
     premiumActiveMsg: (p) => p + ' questions a day and the strongest model are on.',
     until: 'Valid until', clearAll: 'Delete all chats', logoutBtn: 'Sign out', language: 'Language',
-    chooseLang: 'Choose your language', codeTitle: 'Code', codeAsk: 'What code do you need?', codeRun: 'Write code', imgTitle: 'Images', imgAsk: 'What should I draw? (e.g. mountains at sunset)', imgRun: 'Create image', imgFail: 'The image failed to load. Try again',
+    chooseLang: 'Choose your language', codeTitle: 'Code', codeAsk: 'What code do you need?', codeRun: 'Write code', imgTitle: 'Images', imgAsk: 'What should I draw? (e.g. mountains at sunset)', imgRun: 'Create image', imgFail: 'The image failed to load. Try again', ghTitle: 'GitHub', ghLogin: 'Sign in with GitHub', ghCodeHint: 'Open the page and enter this code:', ghOpen: 'Open github.com/login/device', ghWait: 'Waiting for confirmation…', ghLogout: 'Sign out of GitHub', ghAsk: 'Ask about a repository or request a code change', ghNoId: 'Add GITHUB_CLIENT_ID to config.js', ghAllow: 'Run', ghDeny: 'Cancel',
     theme: 'Theme', dark: 'Dark', light: 'Light',
     modelTitle: 'Model', modelAuto: 'Auto', modelAutoD: 'Chosen by your plan', modelFast: 'Fast', modelFastD: 'Replies quickly',
     modelPro: 'Pro', modelProD: 'For complex tasks (Premium)', proOnly: 'The Pro model is available on Premium only',
@@ -461,6 +462,18 @@ function Main() {
   const [imgPrompt, setImgPrompt] = useState('');
   const [imgUrl, setImgUrl] = useState('');
   const [imgBusy, setImgBusy] = useState(false);
+  // GitHub беті
+  const GH_KEY = 'dux_gh_token';
+  const [ghOpen, setGhOpen] = useState(false);
+  const [ghToken, setGhToken] = useState('');
+  const [ghLogin, setGhLogin] = useState(null);
+  const [ghName, setGhName] = useState('');
+  const [ghMsgs, setGhMsgs] = useState([]);
+  const [ghInput, setGhInput] = useState('');
+  const [ghBusy, setGhBusy] = useState(false);
+  const [ghStatus, setGhStatus] = useState('');
+  const ghHist = useRef([]);
+  const ghCancel = useRef(false);
   // Чат іздеу, атын өзгерту, қате туралы хабарлау
   const [chatQuery, setChatQuery] = useState('');
   const [renameId, setRenameId] = useState(null);
@@ -977,6 +990,70 @@ function Main() {
     run(active.id, m.slice(0, m.length - 2), u);
   };
 
+  useEffect(() => {
+    AsyncStorage.getItem(GH_KEY).then((t) => { if (t) setGhToken(t); }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!ghToken) { setGhName(''); return; }
+    ghUser(ghToken).then((u) => setGhName(u.login)).catch((e) => {
+      if (/401/.test(e.message)) { setGhToken(''); AsyncStorage.removeItem(GH_KEY).catch(() => {}); }
+    });
+  }, [ghToken]);
+
+  const ghSignIn = async () => {
+    try {
+      if (!GITHUB_CLIENT_ID) return Alert.alert(tr.ghNoId);
+      ghCancel.current = false;
+      const login = await ghStartLogin();
+      setGhLogin(login);
+      Linking.openURL(login.verification_uri).catch(() => {});
+      const token = await ghPollToken(login, () => ghCancel.current);
+      if (token) {
+        await AsyncStorage.setItem(GH_KEY, token);
+        setGhToken(token);
+      }
+    } catch (e) {
+      Alert.alert(tr.error, e.message);
+    } finally {
+      setGhLogin(null);
+    }
+  };
+  const ghSignOut = () => {
+    setGhToken(''); setGhMsgs([]); ghHist.current = [];
+    AsyncStorage.removeItem(GH_KEY).catch(() => {});
+  };
+  const ghConfirm = (text) =>
+    new Promise((resolve) =>
+      Alert.alert('GitHub', text, [
+        { text: tr.ghDeny, style: 'cancel', onPress: () => resolve(false) },
+        { text: tr.ghAllow, onPress: () => resolve(true) },
+      ], { cancelable: false })
+    );
+  const ghSend = async () => {
+    const text = ghInput.trim();
+    if (!text || ghBusy) return;
+    setGhBusy(true);
+    setGhInput('');
+    setGhMsgs((m) => m.concat([{ role: 'user', text }]));
+    try {
+      const { data: q, error } = await supabase.rpc('consume_request');
+      if (error) throw error;
+      setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
+      if (!q.ok) {
+        Alert.alert(tr.limitHit, q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY));
+        return;
+      }
+      ghHist.current.push({ role: 'user', content: text });
+      const answer = await ghAgent(ghHist.current, ghToken, ghConfirm, setGhStatus);
+      setGhMsgs((m) => m.concat([{ role: 'model', text: answer }]));
+    } catch (e) {
+      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+    } finally {
+      setGhBusy(false);
+      setGhStatus('');
+    }
+  };
+
   // Сурет жасау (Cloudflare Worker)
   const makeImage = async () => {
     const text = imgPrompt.trim();
@@ -1393,6 +1470,17 @@ function Main() {
               <Text style={s.codeNavText}>{tr.imgTitle}</Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[s.codeNav, { marginTop: 8 }]}
+              onPress={() => {
+                closeDrawer();
+                setTimeout(() => setGhOpen(true), 250);
+              }}
+            >
+              <Ionicons name="logo-github" size={20} color={C.accent} />
+              <Text style={s.codeNavText}>{tr.ghTitle}</Text>
+            </TouchableOpacity>
+
             <Text style={s.section}>{tr.recent}</Text>
             <View style={s.searchBox}>
               <Ionicons name="search" size={18} color={C.muted} />
@@ -1545,6 +1633,79 @@ function Main() {
                 <Text style={[s.newBtnText, !reportText.trim() && s.newBtnTextOff]}>{tr.reportSend}</Text>
               </TouchableOpacity>
             </ScrollView>
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </Modal>
+
+      <Modal visible={ghOpen} animationType="slide" onRequestClose={() => { ghCancel.current = true; setGhOpen(false); }}>
+        <SafeAreaProvider>
+          <SafeAreaView style={s.screen}>
+            <View style={s.header}>
+              <View style={s.iconBtn} />
+              <Text style={s.headerTitle}>{ghName ? 'GitHub · ' + ghName : 'GitHub'}</Text>
+              <TouchableOpacity style={s.iconBtn} onPress={() => { ghCancel.current = true; setGhOpen(false); }}>
+                <Ionicons name="close" size={26} color={C.text} />
+              </TouchableOpacity>
+            </View>
+            {!ghToken ? (
+              <View style={{ padding: 20, gap: 16 }}>
+                {ghLogin ? (
+                  <>
+                    <Text style={{ color: C.muted, fontSize: 15 }}>{tr.ghCodeHint}</Text>
+                    <Text selectable style={{ color: C.accent, fontSize: 38, fontWeight: '800', letterSpacing: 4, textAlign: 'center' }}>{ghLogin.user_code}</Text>
+                    <TouchableOpacity style={s.newBtn} onPress={() => Linking.openURL(ghLogin.verification_uri)}>
+                      <Text style={s.newBtnText}>{tr.ghOpen}</Text>
+                    </TouchableOpacity>
+                    <ActivityIndicator color={C.accent} />
+                    <Text style={{ color: C.muted, textAlign: 'center' }}>{tr.ghWait}</Text>
+                  </>
+                ) : (
+                  <TouchableOpacity style={s.newBtn} onPress={ghSignIn}>
+                    <Text style={s.newBtnText}>{tr.ghLogin}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            ) : (
+              <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+                <FlatList
+                  style={{ flex: 1 }}
+                  contentContainerStyle={{ padding: 16, gap: 12 }}
+                  data={ghMsgs}
+                  keyExtractor={(_, i) => String(i)}
+                  renderItem={({ item }) =>
+                    item.role === 'user' ? (
+                      <View style={{ alignSelf: 'flex-end', maxWidth: '85%', backgroundColor: C.accent, padding: 12, borderRadius: 16 }}>
+                        <Text style={s.userText}>{item.text}</Text>
+                      </View>
+                    ) : (
+                      <RichText text={item.text} onCopy={copyText} copied={copied} />
+                    )
+                  }
+                  ListFooterComponent={ghBusy ? (
+                    <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                      <ActivityIndicator color={C.accent} />
+                      <Text style={{ color: C.muted }}>{ghStatus}</Text>
+                    </View>
+                  ) : null}
+                />
+                <View style={{ flexDirection: 'row', gap: 8, padding: 12, alignItems: 'flex-end' }}>
+                  <TextInput
+                    style={[s.codePrompt, { flex: 1, minHeight: 48, maxHeight: 140 }]}
+                    value={ghInput}
+                    onChangeText={setGhInput}
+                    multiline
+                    placeholder={tr.ghAsk}
+                    placeholderTextColor={C.muted}
+                  />
+                  <TouchableOpacity style={[s.sendBtn, (!ghInput.trim() || ghBusy) && s.sendOff]} onPress={ghSend} disabled={!ghInput.trim() || ghBusy}>
+                    <Ionicons name="arrow-up" size={20} color={C.accentInk} />
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity onPress={ghSignOut} style={{ alignItems: 'center', paddingBottom: 10 }}>
+                  <Text style={{ color: C.muted, fontSize: 13 }}>{tr.ghLogout}</Text>
+                </TouchableOpacity>
+              </KeyboardAvoidingView>
+            )}
           </SafeAreaView>
         </SafeAreaProvider>
       </Modal>

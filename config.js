@@ -8,3 +8,7 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_Pi2GDlLRZeaRLqtcMfU_tw_yzXCpOJm
 
 // Premium сатып алу сілтемесі (WhatsApp, Telegram, Kaspi және т.б.). Бос болса, батырма жасырылады
 export const BUY_URL = '';
+
+// GitHub OAuth App → Client ID (github.com/settings/developers → New OAuth App, "Enable Device Flow" қосыңыз).
+// Бұл құпия емес, ашық мән. Client secret КЕРЕК ЕМЕС.
+export const GITHUB_CLIENT_ID = '';
