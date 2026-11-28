@@ -11,4 +11,4 @@ export const BUY_URL = '';
 
 // GitHub OAuth App → Client ID (github.com/settings/developers → New OAuth App, "Enable Device Flow" қосыңыз).
 // Бұл құпия емес, ашық мән. Client secret КЕРЕК ЕМЕС.
-export const GITHUB_CLIENT_ID = '';
+export const GITHUB_CLIENT_ID = 'Ov23li6gSUvGM1RfCTWG';
