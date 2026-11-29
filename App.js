@@ -19,12 +19,11 @@ import { supabase, configured } from './supabase';
 
 // Қолданба ашық кезде баннер көрсетілмейді (хабарлама тек фонда жіберіледі)
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: false,
-    shouldShowList: false,
-    shouldPlaySound: false,
-    shouldSetBadge: false,
-  }),
+  handleNotification: async (n) => {
+    // Админнен келген хабарлама қолданба ашық болса да баннер болып шығады
+    const admin = !!(n && n.request && n.request.content && n.request.content.data && n.request.content.data.admin);
+    return { shouldShowBanner: admin, shouldShowList: admin, shouldPlaySound: admin, shouldSetBadge: false };
+  },
 });
 
 const askNotifPerm = async () => {
@@ -714,7 +713,26 @@ function Main() {
   const loadNotifs = async () => {
     if (!uid) return;
     const { data, error } = await supabase.rpc('get_notifications');
-    if (!error && data) setNotifs(data);
+    if (error || !data) return;
+    setNotifs(data);
+    // Жаңа хабарламалар — жүйелік хабарлама (push) ретінде көрсетіледі
+    try {
+      const key = 'seen_notifs_' + uid;
+      const raw = await AsyncStorage.getItem(key);
+      const seen = new Set(raw ? JSON.parse(raw) : []);
+      const fresh = data.filter((n) => !n.is_read && !seen.has(n.id));
+      if (raw && fresh.length) {
+        await askNotifPerm();
+        for (const n of fresh.slice(0, 3)) {
+          await Notifications.scheduleNotificationAsync({
+            content: { title: n.title, body: String(n.body || '').slice(0, 180), data: { admin: true } },
+            trigger: null,
+          }).catch(() => {});
+        }
+      }
+      data.forEach((n) => seen.add(n.id));
+      await AsyncStorage.setItem(key, JSON.stringify(Array.from(seen).slice(-200)));
+    } catch (e) {}
   };
 
   useEffect(() => {
@@ -723,8 +741,9 @@ function Main() {
       return;
     }
     loadNotifs();
-    const t = setInterval(loadNotifs, 60000);
-    return () => clearInterval(t);
+    const t = setInterval(loadNotifs, 30000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') loadNotifs(); });
+    return () => { clearInterval(t); sub.remove(); };
   }, [uid]);
 
   const markRead = (id) => {
