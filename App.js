@@ -166,7 +166,7 @@ const STR = {
     premiumActive: 'Premium белсенді',
     premiumActiveMsg: (p) => 'Күніне ' + p + ' сұрақ және ең күшті модель қосулы.',
     until: 'Мерзімі', clearAll: 'Барлық чатты өшіру', logoutBtn: 'Аккаунттан шығу', language: 'Тіл',
-    chooseLang: 'Тілді таңдаңыз', codeTitle: 'Code', codeAsk: 'Қандай код керек?', codeRun: 'Код жазу', imgTitle: 'Сурет', imgAsk: 'Қандай сурет салу керек? (мысалы: күн батқан тау)', imgRun: 'Сурет жасау', imgFail: 'Сурет жүктелмеді. Қайталап көріңіз', ghTitle: 'GitHub', ghLogin: 'GitHub арқылы кіру', ghCodeHint: 'Бетті ашып, мына кодты енгізіңіз:', ghOpen: 'github.com/login/device ашу', ghWait: 'Растауды күтуде…', ghLogout: 'GitHub-тан шығу', ghAsk: 'Репозиторий туралы сұраңыз немесе кодты өзгертуді сұраңыз', ghNoId: 'config.js ішіне GITHUB_CLIENT_ID қосыңыз', ghAllow: 'Орындау', ghDeny: 'Бас тарту',
+    chooseLang: 'Тілді таңдаңыз', codeTitle: 'Code', codeAsk: 'Қандай код керек?', codeRun: 'Код жазу', imgTitle: 'Сурет', imgAsk: 'Қандай сурет салу керек? (мысалы: күн батқан тау)', imgRun: 'Сурет жасау', imgFail: 'Сурет жүктелмеді. Қайталап көріңіз', ghTitle: 'GitHub', ghLogin: 'GitHub арқылы кіру', ghCodeHint: 'Бетті ашып, мына кодты енгізіңіз:', ghOpen: 'github.com/login/device ашу', ghWait: 'Растауды күтуде…', ghLogout: 'GitHub-тан шығу', ghAsk: 'Репозиторий туралы сұраңыз немесе кодты өзгертуді сұраңыз', ghNoId: 'config.js ішіне GITHUB_CLIENT_ID қосыңыз', ghAllow: 'Орындау', ghDeny: 'Бас тарту', connectors: 'Коннекторлар', connect: 'Қосу', disconnect: 'Ажырату', notConnected: 'Қосылмаған', connectedAs: 'Қосылған', openIt: 'Ашу',
     theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Тарифке қарай таңдалады', modelFast: 'Жылдам', modelFastD: 'Тез жауап береді',
     modelPro: 'Күшті', modelProD: 'Күрделі тапсырмаларға (Premium)', proOnly: 'Күшті модель тек Premium-да қолжетімді',
@@ -218,7 +218,7 @@ const STR = {
     premiumActive: 'Premium активен',
     premiumActiveMsg: (p) => p + ' вопросов в день и самая сильная модель включены.',
     until: 'Действует до', clearAll: 'Удалить все чаты', logoutBtn: 'Выйти из аккаунта', language: 'Язык',
-    chooseLang: 'Выберите язык', codeTitle: 'Code', codeAsk: 'Какой код нужен?', codeRun: 'Написать код', imgTitle: 'Картинки', imgAsk: 'Что нарисовать? (например: горы на закате)', imgRun: 'Создать картинку', imgFail: 'Картинка не загрузилась. Попробуйте ещё раз', ghTitle: 'GitHub', ghLogin: 'Войти через GitHub', ghCodeHint: 'Откройте страницу и введите этот код:', ghOpen: 'Открыть github.com/login/device', ghWait: 'Ждём подтверждения…', ghLogout: 'Выйти из GitHub', ghAsk: 'Спросите про репозиторий или попросите изменить код', ghNoId: 'Добавьте GITHUB_CLIENT_ID в config.js', ghAllow: 'Выполнить', ghDeny: 'Отмена',
+    chooseLang: 'Выберите язык', codeTitle: 'Code', codeAsk: 'Какой код нужен?', codeRun: 'Написать код', imgTitle: 'Картинки', imgAsk: 'Что нарисовать? (например: горы на закате)', imgRun: 'Создать картинку', imgFail: 'Картинка не загрузилась. Попробуйте ещё раз', ghTitle: 'GitHub', ghLogin: 'Войти через GitHub', ghCodeHint: 'Откройте страницу и введите этот код:', ghOpen: 'Открыть github.com/login/device', ghWait: 'Ждём подтверждения…', ghLogout: 'Выйти из GitHub', ghAsk: 'Спросите про репозиторий или попросите изменить код', ghNoId: 'Добавьте GITHUB_CLIENT_ID в config.js', ghAllow: 'Выполнить', ghDeny: 'Отмена', connectors: 'Коннекторы', connect: 'Подключить', disconnect: 'Отключить', notConnected: 'Не подключено', connectedAs: 'Подключено', openIt: 'Открыть',
     theme: 'Тема', dark: 'Тёмная', light: 'Светлая',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Выбирается по тарифу', modelFast: 'Быстрая', modelFastD: 'Отвечает быстро',
     modelPro: 'Мощная', modelProD: 'Для сложных задач (Premium)', proOnly: 'Мощная модель доступна только в Premium',
@@ -270,7 +270,7 @@ const STR = {
     premiumActive: 'Premium is active',
     premiumActiveMsg: (p) => p + ' questions a day and the strongest model are on.',
     until: 'Valid until', clearAll: 'Delete all chats', logoutBtn: 'Sign out', language: 'Language',
-    chooseLang: 'Choose your language', codeTitle: 'Code', codeAsk: 'What code do you need?', codeRun: 'Write code', imgTitle: 'Images', imgAsk: 'What should I draw? (e.g. mountains at sunset)', imgRun: 'Create image', imgFail: 'The image failed to load. Try again', ghTitle: 'GitHub', ghLogin: 'Sign in with GitHub', ghCodeHint: 'Open the page and enter this code:', ghOpen: 'Open github.com/login/device', ghWait: 'Waiting for confirmation…', ghLogout: 'Sign out of GitHub', ghAsk: 'Ask about a repository or request a code change', ghNoId: 'Add GITHUB_CLIENT_ID to config.js', ghAllow: 'Run', ghDeny: 'Cancel',
+    chooseLang: 'Choose your language', codeTitle: 'Code', codeAsk: 'What code do you need?', codeRun: 'Write code', imgTitle: 'Images', imgAsk: 'What should I draw? (e.g. mountains at sunset)', imgRun: 'Create image', imgFail: 'The image failed to load. Try again', ghTitle: 'GitHub', ghLogin: 'Sign in with GitHub', ghCodeHint: 'Open the page and enter this code:', ghOpen: 'Open github.com/login/device', ghWait: 'Waiting for confirmation…', ghLogout: 'Sign out of GitHub', ghAsk: 'Ask about a repository or request a code change', ghNoId: 'Add GITHUB_CLIENT_ID to config.js', ghAllow: 'Run', ghDeny: 'Cancel', connectors: 'Connectors', connect: 'Connect', disconnect: 'Disconnect', notConnected: 'Not connected', connectedAs: 'Connected', openIt: 'Open',
     theme: 'Theme', dark: 'Dark', light: 'Light',
     modelTitle: 'Model', modelAuto: 'Auto', modelAutoD: 'Chosen by your plan', modelFast: 'Fast', modelFastD: 'Replies quickly',
     modelPro: 'Pro', modelProD: 'For complex tasks (Premium)', proOnly: 'The Pro model is available on Premium only',
@@ -1708,17 +1708,6 @@ function Main() {
               style={[s.codeNav, { marginTop: 8 }]}
               onPress={() => {
                 closeDrawer();
-                setTimeout(() => setGhOpen(true), 250);
-              }}
-            >
-              <Ionicons name="logo-github" size={20} color={C.accent} />
-              <Text style={s.codeNavText}>{tr.ghTitle}</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[s.codeNav, { marginTop: 8 }]}
-              onPress={() => {
-                closeDrawer();
                 setTimeout(() => setTlOpen(true), 250);
               }}
             >
@@ -2255,6 +2244,39 @@ function Main() {
                   <View style={[s.bar2Fill, { width: dev ? '100%' : Math.min(100, (used / limit) * 100) + '%', backgroundColor: !dev && used / limit > 0.9 ? C.danger : premium ? C.gold : C.accent }]} />
                 </View>
                 <Text style={s.cardHint}>{tr.resetNote}</Text>
+              </View>
+
+              <View style={s.card}>
+                <Text style={s.cardTitle}>{tr.connectors}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 6 }}>
+                  <Ionicons name="logo-github" size={28} color={C.text} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: C.text, fontSize: 16, fontWeight: '600' }}>GitHub</Text>
+                    <Text style={{ color: ghToken ? C.accent : C.muted, fontSize: 13 }} numberOfLines={1}>
+                      {ghToken ? tr.connectedAs + (ghName ? ' · @' + ghName : '') : tr.notConnected}
+                    </Text>
+                  </View>
+                  {ghToken ? (
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <TouchableOpacity
+                        style={s.codeBtn}
+                        onPress={() => { setSettings(false); setTimeout(() => setGhOpen(true), 300); }}
+                      >
+                        <Text style={s.newBtnText}>{tr.openIt}</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={[s.codeBtn, { backgroundColor: C.surface2 }]} onPress={ghSignOut}>
+                        <Text style={[s.newBtnText, { color: C.danger }]}>{tr.disconnect}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={s.codeBtn}
+                      onPress={() => { setSettings(false); setTimeout(() => { setGhOpen(true); ghSignIn(); }, 300); }}
+                    >
+                      <Text style={s.newBtnText}>{tr.connect}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
 
               <View style={s.card}>
