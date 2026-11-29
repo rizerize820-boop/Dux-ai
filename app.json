@@ -35,7 +35,8 @@
           "photosPermission": "Dux AI фото мен видеоны талдау үшін галереяға қол жеткізуді сұрайды",
           "cameraPermission": "Dux AI фото түсіру үшін камераны қолданады"
         }
-      ]
+      ],
+      "expo-notifications"
     ]
   }
 }
