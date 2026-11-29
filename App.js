@@ -1,5 +1,6 @@
 import UpdateGate from './UpdateGate';
 import AdminPanel from './AdminPanel';
+import ErrorDialog from './ErrorDialog';
 import { Component, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Animated, AppState, Appearance, BackHandler, Dimensions, FlatList, Image,
@@ -532,6 +533,8 @@ function FileThumb({ file, size }) {
 
 function Main() {
   const insets = useSafeAreaInsets();
+  const [errInfo, setErrInfo] = useState(null);
+  const actions = useRef({}); // «Қайталау» батырмасы әрқашан соңғы функцияны шақырады
   const [chats, setChats] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [input, setInput] = useState('');
@@ -1130,7 +1133,7 @@ function Main() {
         setInput(userMsg.text || '');
         setFile(userMsg.file || null);
       }
-      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+      setErrInfo({ message: e.message, offline: /Network request failed/i.test(e.message) ? tr.offline : '', retry: onAccepted ? () => actions.current.send() : () => actions.current.run(id, base, userMsg) });
     } finally {
       if (token === runRef.current) setLoading(false);
     }
@@ -1226,7 +1229,7 @@ function Main() {
       notifyIfAway(tr.notifDoneTitle, answer);
       setGhMsgs((m) => m.concat([{ role: 'model', text: answer }]));
     } catch (e) {
-      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+      setErrInfo({ message: e.message, offline: /Network request failed/i.test(e.message) ? tr.offline : '', retry: null });
     } finally {
       setGhBusy(false);
       setGhStatus('');
@@ -1257,7 +1260,7 @@ function Main() {
       setImgBusy(false);
     } catch (e) {
       setImgBusy(false);
-      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+      setErrInfo({ message: e.message, offline: /Network request failed/i.test(e.message) ? tr.offline : '', retry: () => actions.current.makeImage() });
     }
   };
 
@@ -1281,7 +1284,7 @@ function Main() {
       notifyIfAway(tr.notifDoneTitle, answer);
       setCodeAnswer(answer);
     } catch (e) {
-      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+      setErrInfo({ message: e.message, offline: /Network request failed/i.test(e.message) ? tr.offline : '', retry: () => actions.current.runCode() });
     } finally {
       setCodeBusy(false);
     }
@@ -1309,11 +1312,13 @@ function Main() {
       notifyIfAway(tr.notifDoneTitle, answer);
       setTlResult(answer.trim());
     } catch (e) {
-      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+      setErrInfo({ message: e.message, offline: /Network request failed/i.test(e.message) ? tr.offline : '', retry: () => actions.current.runTranslate() });
     } finally {
       setTlBusy(false);
     }
   };
+
+  Object.assign(actions.current, { send, run, makeImage, runCode, runTranslate });
 
   // Қате туралы хабарлау: хат серверге (админ панельдегі «Хаттар») түседі.
   // Сервер қолжетімсіз болса, жүйелік «бөлісу» терезесі ашылады
@@ -1961,6 +1966,8 @@ function Main() {
           </SafeAreaView>
         </SafeAreaProvider>
       </Modal>
+
+      <ErrorDialog error={errInfo} lang={lang} C={C} onClose={() => setErrInfo(null)} />
 
       <AdminPanel visible={adminOpen && dev} onClose={() => setAdminOpen(false)} C={C} s={s} lang={lang} />
 
