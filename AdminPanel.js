@@ -291,6 +291,8 @@ export default function AdminPanel({ visible, onClose, C, s, lang }) {
                   <Text style={s.cardTitle} numberOfLines={1}>{u.name || '—'}</Text>
                   <Text style={s.cardHint} numberOfLines={1}>{u.email}</Text>
                 </View>
+                {u.plan === 'developer' && <Text style={[s.badge, { color: '#fff', backgroundColor: '#8b5cf6' }]}>DEVELOPER</Text>}
+                {u.plan === 'premium' && <Text style={[s.badge, { color: '#000', backgroundColor: C.gold }]}>PREMIUM</Text>}
                 {u.banned && <Text style={[s.badge, { color: '#fff', backgroundColor: C.danger }]}>{t.bannedTag}</Text>}
                 <Ionicons name={opened ? 'chevron-up' : 'chevron-down'} size={18} color={C.muted} />
               </TouchableOpacity>
@@ -300,6 +302,7 @@ export default function AdminPanel({ visible, onClose, C, s, lang }) {
                   <Text style={s.cardHint}>{t.lastSeen}: {fmt(u.last_sign_in_at)}</Text>
                   {!u.confirmed && <Text style={[s.cardHint, { color: C.danger }]}>{t.unconfirmed}</Text>}
                   <Text style={s.cardHint}>{t.letters}: {u.reports || 0}</Text>
+                  {u.plan === 'premium' && !!u.premium_until && <Text style={s.cardHint}>Premium: {fmt(u.premium_until)}</Text>}
                   <View style={s.codeRow}>
                     <TextInput
                       style={s.codeInput}
