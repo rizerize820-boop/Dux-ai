@@ -1,6 +1,6 @@
 import { Component, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Animated, Appearance, BackHandler, Dimensions, FlatList, Image,
+  ActivityIndicator, Alert, Animated, AppState, Appearance, BackHandler, Dimensions, FlatList, Image,
   Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Share, StatusBar,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
@@ -9,12 +9,48 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Clipboard from 'expo-clipboard';
+import * as Notifications from 'expo-notifications';
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
 import { askGemini, setGeminiLang, transcribeAudio } from './gemini';
 import { BUY_URL, GITHUB_CLIENT_ID } from './config';
 import { ghStartLogin, ghPollToken, ghUser, ghAgent } from './github';
 import { supabase, configured } from './supabase';
+
+// Қолданба ашық кезде баннер көрсетілмейді (хабарлама тек фонда жіберіледі)
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: false,
+    shouldShowList: false,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
+
+const askNotifPerm = async () => {
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Dux AI',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
+    }
+    const cur = await Notifications.getPermissionsAsync();
+    if (cur.granted) return true;
+    return (await Notifications.requestPermissionsAsync()).granted;
+  } catch (e) {
+    return false;
+  }
+};
+
+// Қолданба фонда болса ғана хабарлама жібереді
+const notifyIfAway = (title, body) => {
+  if (AppState.currentState === 'active') return;
+  Notifications.scheduleNotificationAsync({
+    content: { title, body: String(body || '').slice(0, 120) },
+    trigger: null,
+  }).catch(() => {});
+};
 
 // ҚАУІПСІЗДІК: кілтті кодқа жазбаңыз. Оны .env файлына қойыңыз:
 // EXPO_PUBLIC_GEMINI_KEY=жаңа_кілт   (және .env файлын .gitignore-ға қосыңыз)
@@ -77,6 +113,16 @@ const LANGS = [
   { id: 'en', label: 'English' },
 ];
 
+// Аудармашы тілдері (en = модельге жіберілетін атау)
+const TL_LANGS = [
+  { id: 'kk', label: 'Қазақша', en: 'Kazakh' },
+  { id: 'ru', label: 'Русский', en: 'Russian' },
+  { id: 'en', label: 'English', en: 'English' },
+  { id: 'tr', label: 'Türkçe', en: 'Turkish' },
+  { id: 'de', label: 'Deutsch', en: 'German' },
+  { id: 'zh', label: '中文', en: 'Chinese' },
+];
+
 // Модельдер: gemini.js ішінде 'fast' және 'pro' кілттерін нақты модельге сәйкестендіріңіз
 const MODEL_IDS = ['auto', 'fast', 'pro'];
 const MODEL_ICON = { auto: 'sparkles-outline', fast: 'flash-outline', pro: 'rocket-outline' };
@@ -126,6 +172,13 @@ const STR = {
     stop: 'Тоқтату', regen: 'Қайта жасау',
     search: 'Чаттардан іздеу', noMatch: 'Ештеңе табылмады', rename: 'Атын өзгерту', renameTitle: 'Чат атауы', save: 'Сақтау',
     report: 'Қате туралы хабарлау', reportAsk: 'Не болды? Қатені сипаттаңыз', reportSend: 'Жіберу', reportEmpty: 'Қатені сипаттаңыз',
+    notifTitle: 'Хабарламалар', nAll: 'Барлығы', nUnread: 'Оқылмаған', nMarkRead: 'Оқылды деп белгілеу', nNone: 'Хабарлама жоқ',
+    tNow: 'қазір', tMin: 'мин бұрын', tHr: 'сағ бұрын', tDay: 'күн бұрын',
+    genTitle: 'Жауап дайындалуда', genTime: 'Өткен уақыт',
+    admTitle: 'Админ панель', admUser: 'Қолданушы email', admDays: 'Күн саны (0 = Premium алу)', admGrant: 'Premium беру',
+    admMsgTitle: 'Хабарлама тақырыбы', admMsgBody: 'Хабарлама мәтіні', admSendAll: 'Барлығына жіберу', admSendOne: 'Осы email-ге жіберу', admSent: 'Жіберілді', admDone: 'Дайын',
+    notifDoneTitle: 'Жауап дайын',
+    tlTitle: 'Аудармашы', tlAsk: 'Аудару керек мәтінді жазыңыз', tlRun: 'Аудару', tlTo: 'Қай тілге', tlResult: 'Аударма',
   },
   ru: {
     suggestions: [
@@ -171,6 +224,13 @@ const STR = {
     stop: 'Остановить', regen: 'Повторить',
     search: 'Поиск по чатам', noMatch: 'Ничего не найдено', rename: 'Переименовать', renameTitle: 'Название чата', save: 'Сохранить',
     report: 'Сообщить об ошибке', reportAsk: 'Что случилось? Опишите ошибку', reportSend: 'Отправить', reportEmpty: 'Опишите ошибку',
+    notifTitle: 'Уведомления', nAll: 'Все', nUnread: 'Непрочитанные', nMarkRead: 'Отметить прочитанным', nNone: 'Уведомлений нет',
+    tNow: 'сейчас', tMin: 'мин назад', tHr: 'ч назад', tDay: 'дн назад',
+    genTitle: 'Генерирую ответ', genTime: 'Прошло',
+    admTitle: 'Админ-панель', admUser: 'Email пользователя', admDays: 'Дней (0 = забрать Premium)', admGrant: 'Выдать Premium',
+    admMsgTitle: 'Заголовок сообщения', admMsgBody: 'Текст сообщения', admSendAll: 'Отправить всем', admSendOne: 'Отправить на этот email', admSent: 'Отправлено', admDone: 'Готово',
+    notifDoneTitle: 'Ответ готов',
+    tlTitle: 'Переводчик', tlAsk: 'Введите текст для перевода', tlRun: 'Перевести', tlTo: 'На какой язык', tlResult: 'Перевод',
   },
   en: {
     suggestions: [
@@ -216,6 +276,13 @@ const STR = {
     stop: 'Stop', regen: 'Regenerate',
     search: 'Search chats', noMatch: 'Nothing found', rename: 'Rename', renameTitle: 'Chat name', save: 'Save',
     report: 'Report a bug', reportAsk: 'What happened? Describe the bug', reportSend: 'Send', reportEmpty: 'Describe the bug',
+    notifTitle: 'Notifications', nAll: 'All', nUnread: 'Unread', nMarkRead: 'Mark as read', nNone: 'No notifications',
+    tNow: 'now', tMin: 'min ago', tHr: 'h ago', tDay: 'd ago',
+    genTitle: 'Generating response', genTime: 'Elapsed',
+    admTitle: 'Admin panel', admUser: 'User email', admDays: 'Days (0 = remove Premium)', admGrant: 'Grant Premium',
+    admMsgTitle: 'Message title', admMsgBody: 'Message text', admSendAll: 'Send to everyone', admSendOne: 'Send to this email', admSent: 'Sent', admDone: 'Done',
+    notifDoneTitle: 'AI response ready',
+    tlTitle: 'Translator', tlAsk: 'Enter the text to translate', tlRun: 'Translate', tlTo: 'Translate to', tlResult: 'Translation',
   },
 };
 
@@ -379,31 +446,58 @@ function RichText({ text, onCopy, copied }) {
   );
 }
 
-// Жауап күтіліп жатқанда үш нүкте кезекпен жанады
-function TypingDots() {
-  const dots = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current;
+// Хабарлама шыққанда жұмсақ пайда болады
+function Appear({ children }) {
+  const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    const loops = dots.map((v, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(i * 160),
-          Animated.timing(v, { toValue: 1, duration: 320, useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0.3, duration: 320, useNativeDriver: true }),
-          Animated.delay((2 - i) * 160),
-        ])
-      )
-    );
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
+    Animated.timing(v, { toValue: 1, duration: 260, useNativeDriver: true }).start();
   }, []);
   return (
-    <View style={s.dots}>
-      {dots.map((v, i) => (
-        <Animated.View key={i} style={[s.dot, { opacity: v }]} />
-      ))}
+    <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+      {children}
+    </Animated.View>
+  );
+}
+
+// "Generating response" плашкасы
+function GeneratingPill() {
+  const pulse = useRef(new Animated.Value(0)).current;
+  const [sec, setSec] = useState(0);
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    const t = setInterval(() => setSec((n) => n + 1), 1000);
+    return () => { loop.stop(); clearInterval(t); };
+  }, []);
+  return (
+    <View style={s.genPill}>
+      <Animated.View style={{
+        transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.2] }) }],
+        opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }),
+      }}>
+        <Ionicons name="sparkles" size={22} color={C.accent} />
+      </Animated.View>
+      <View>
+        <Text style={s.genTitle}>{tr.genTitle}</Text>
+        <Text style={s.genSub}>{tr.genTime}: {String(sec).padStart(2, '0')}s</Text>
+      </View>
     </View>
   );
 }
+
+const ago = (iso) => {
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return tr.tNow;
+  if (m < 60) return m + ' ' + tr.tMin;
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + ' ' + tr.tHr;
+  return Math.floor(h / 24) + ' ' + tr.tDay;
+};
 
 function FileThumb({ file, size }) {
   if (isImage(file) && file.uri) {
@@ -483,6 +577,23 @@ function Main() {
   const [renameText, setRenameText] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportText, setReportText] = useState('');
+  // Хабарламалар
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState([]);
+  const [notifTab, setNotifTab] = useState('all');
+  // Админ панель
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [admEmail, setAdmEmail] = useState('');
+  const [admDays, setAdmDays] = useState('30');
+  const [admTitle, setAdmTitle] = useState('');
+  const [admBody, setAdmBody] = useState('');
+  const [admBusy, setAdmBusy] = useState(false);
+  // Аудармашы беті
+  const [tlOpen, setTlOpen] = useState(false);
+  const [tlText, setTlText] = useState('');
+  const [tlTarget, setTlTarget] = useState('en');
+  const [tlResult, setTlResult] = useState('');
+  const [tlBusy, setTlBusy] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const list = useRef(null);
   const chatsOwner = useRef(null);
@@ -503,6 +614,8 @@ function Main() {
   const shownChats = chatQuery.trim()
     ? chats.filter((c) => c.title.toLowerCase().indexOf(chatQuery.trim().toLowerCase()) > -1)
     : chats;
+  const unread = notifs.filter((n) => !n.is_read).length;
+  const shownNotifs = notifTab === 'unread' ? notifs.filter((n) => !n.is_read) : notifs;
 
   // Таңдалған тіл құрылғыда сақталады. Тіл сақталмаған болса (бірінші ашу), тіл таңдау экраны шығады
   useEffect(() => {
@@ -581,6 +694,11 @@ function Main() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Хабарлама рұқсатын сұраймыз (қолданба фонда болғанда жауап дайын болса хабарлама келеді)
+  useEffect(() => {
+    if (uid) askNotifPerm();
+  }, [uid]);
+
   // Тариф және бүгінгі қолдану серверден
   useEffect(() => {
     if (!uid) {
@@ -591,6 +709,48 @@ function Main() {
       if (!error && data) setStatus(data);
     });
   }, [uid]);
+
+  // Қолданба ішіндегі хабарламалар (әр минут сайын жаңарады)
+  const loadNotifs = async () => {
+    if (!uid) return;
+    const { data, error } = await supabase.rpc('get_notifications');
+    if (!error && data) setNotifs(data);
+  };
+
+  useEffect(() => {
+    if (!uid) {
+      setNotifs([]);
+      return;
+    }
+    loadNotifs();
+    const t = setInterval(loadNotifs, 60000);
+    return () => clearInterval(t);
+  }, [uid]);
+
+  const markRead = (id) => {
+    setNotifs((p) => p.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+    supabase.rpc('mark_notification_read', { p_id: id }).then(() => {});
+  };
+
+  // Админ әрекеттері (тексеру сервердегі SQL функцияларында жасалады)
+  const adminCall = async (fn, args, okText) => {
+    setAdmBusy(true);
+    try {
+      const { error } = await supabase.rpc(fn, args);
+      if (error) throw error;
+      Alert.alert(okText);
+    } catch (e) {
+      Alert.alert(tr.error, e.message);
+    } finally {
+      setAdmBusy(false);
+    }
+  };
+  const admGrant = () =>
+    adminCall('admin_grant_premium', { p_email: admEmail.trim(), p_days: parseInt(admDays, 10) || 0 }, tr.admDone);
+  const admSend = (toAll) => {
+    if (!admTitle.trim() || !admBody.trim() || (!toAll && !admEmail.trim())) return;
+    adminCall('admin_send', { p_title: admTitle.trim(), p_body: admBody.trim(), p_email: toAll ? null : admEmail.trim() }, tr.admSent);
+  };
 
   // Чаттар әр аккаунт үшін құрылғыда бөлек сақталады
   useEffect(() => {
@@ -952,6 +1112,7 @@ function Main() {
         reply = { role: 'model', text: answer };
       }
       if (token !== runRef.current) return;
+      notifyIfAway(tr.notifDoneTitle, reply.text);
       upsert(id, (m) => m.concat([reply]));
     } catch (e) {
       if (token !== runRef.current) return;
@@ -1053,6 +1214,7 @@ function Main() {
       }
       ghHist.current.push({ role: 'user', content: text });
       const answer = await ghAgent(ghHist.current, ghToken, ghConfirm, setGhStatus, ghName);
+      notifyIfAway(tr.notifDoneTitle, answer);
       setGhMsgs((m) => m.concat([{ role: 'model', text: answer }]));
     } catch (e) {
       Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
@@ -1080,7 +1242,9 @@ function Main() {
       const { data: authData } = await supabase.auth.getSession();
       const token = authData && authData.session && authData.session.access_token;
       if (!token) throw new Error('Сессия истекла. Войдите в аккаунт заново.');
-      setImgUrl(await generateImage(text, token));
+      const url = await generateImage(text, token);
+      notifyIfAway(tr.notifDoneTitle, tr.imgTitle);
+      setImgUrl(url);
       setImgBusy(false);
     } catch (e) {
       setImgBusy(false);
@@ -1105,11 +1269,40 @@ function Main() {
         'Write clean, working code for this task. Reply with the code in fenced code blocks and a very short explanation.\n\n' + text;
       const useModel = model === 'pro' && !q.premium && !q.dev ? 'auto' : model;
       const answer = await askGemini(API_KEY, [{ role: 'user', text: ask }], profile ? profile.name : '', q.premium, useModel);
+      notifyIfAway(tr.notifDoneTitle, answer);
       setCodeAnswer(answer);
     } catch (e) {
       Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
     } finally {
       setCodeBusy(false);
+    }
+  };
+
+  // Аудармашы: мәтінді таңдалған тілге аударады
+  const runTranslate = async () => {
+    const text = tlText.trim();
+    if (!text || tlBusy) return;
+    setTlBusy(true);
+    try {
+      const { data: q, error } = await supabase.rpc('consume_request');
+      if (error) throw error;
+      setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
+      if (!q.ok) {
+        Alert.alert(tr.limitHit, q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY));
+        return;
+      }
+      const target = TL_LANGS.find((l) => l.id === tlTarget) || TL_LANGS[2];
+      const ask =
+        'Translate the following text into ' + target.en +
+        '. Reply with ONLY the translation, no explanations and no quotes.\n\n' + text;
+      const useModel = model === 'pro' && !q.premium && !q.dev ? 'auto' : model;
+      const answer = await askGemini(API_KEY, [{ role: 'user', text: ask }], '', q.premium, useModel);
+      notifyIfAway(tr.notifDoneTitle, answer);
+      setTlResult(answer.trim());
+    } catch (e) {
+      Alert.alert(tr.error, /Network request failed/i.test(e.message) ? tr.offline : e.message);
+    } finally {
+      setTlBusy(false);
     }
   };
 
@@ -1139,42 +1332,46 @@ function Main() {
   const renderMessage = ({ item, index }) => {
     if (item.role === 'user') {
       return (
-        <View style={s.userBubble}>
-          {item.file ? (
-            isImage(item.file) && item.file.uri ? (
-              <Image source={{ uri: item.file.uri }} style={s.msgImage} />
-            ) : (
-              <View style={s.fileRow}>
-                <FileThumb file={item.file} size={36} />
-                <Text style={s.fileName} numberOfLines={1}>{item.file.name}</Text>
-              </View>
-            )
-          ) : null}
-          {!!item.text && <Text style={s.userText} selectable>{item.text}</Text>}
-        </View>
+        <Appear>
+          <View style={s.userBubble}>
+            {item.file ? (
+              isImage(item.file) && item.file.uri ? (
+                <Image source={{ uri: item.file.uri }} style={s.msgImage} />
+              ) : (
+                <View style={s.fileRow}>
+                  <FileThumb file={item.file} size={36} />
+                  <Text style={s.fileName} numberOfLines={1}>{item.file.name}</Text>
+                </View>
+              )
+            ) : null}
+            {!!item.text && <Text style={s.userText} selectable>{item.text}</Text>}
+          </View>
+        </Appear>
       );
     }
     const isLast = index === messages.length - 1;
     return (
-      <View style={s.botRow}>
-        <Image source={require('./assets/dux-icon.png')} style={s.botAvatar} />
-        <View style={s.botBody}>
-          <RichText text={item.text || ''} onCopy={copyText} copied={copied} />
-          {!!item.imageData && <Image source={{ uri: item.imageData }} style={s.generatedImage} resizeMode="contain" />}
-          <View style={s.actions}>
-            {!!item.text && (
-              <TouchableOpacity onPress={() => copyText(item.text)} hitSlop={10} style={s.copyBtn}>
-                <Ionicons name={copied === item.text ? 'checkmark' : 'copy-outline'} size={17} color={C.muted} />
-              </TouchableOpacity>
-            )}
-            {isLast && !loading && (
-              <TouchableOpacity onPress={regen} hitSlop={10} style={s.copyBtn} accessibilityLabel={tr.regen}>
-                <Ionicons name="refresh" size={18} color={C.muted} />
-              </TouchableOpacity>
-            )}
+      <Appear>
+        <View style={s.botRow}>
+          <Image source={require('./assets/dux-icon.png')} style={s.botAvatar} />
+          <View style={s.botBody}>
+            <RichText text={item.text || ''} onCopy={copyText} copied={copied} />
+            {!!item.imageData && <Image source={{ uri: item.imageData }} style={s.generatedImage} resizeMode="contain" />}
+            <View style={s.actions}>
+              {!!item.text && (
+                <TouchableOpacity onPress={() => copyText(item.text)} hitSlop={10} style={s.copyBtn}>
+                  <Ionicons name={copied === item.text ? 'checkmark' : 'copy-outline'} size={17} color={C.muted} />
+                </TouchableOpacity>
+              )}
+              {isLast && !loading && (
+                <TouchableOpacity onPress={regen} hitSlop={10} style={s.copyBtn} accessibilityLabel={tr.regen}>
+                  <Ionicons name="refresh" size={18} color={C.muted} />
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
-      </View>
+      </Appear>
     );
   };
 
@@ -1263,9 +1460,17 @@ function Main() {
             <Ionicons name="menu" size={26} color={C.text} />
           </TouchableOpacity>
           <Text style={s.headerTitle} numberOfLines={1}>{active ? active.title : 'Dux AI'}</Text>
-          <TouchableOpacity style={s.iconBtn} onPress={newChat} disabled={loading}>
-            <Ionicons name="create-outline" size={24} color={C.text} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row' }}>
+            <TouchableOpacity style={s.iconBtn} onPress={() => { setNotifOpen(true); loadNotifs(); }}>
+              <Ionicons name="notifications-outline" size={24} color={C.text} />
+              {unread > 0 && (
+                <View style={s.bellBadge}><Text style={s.bellBadgeText}>{unread > 9 ? '9+' : unread}</Text></View>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity style={s.iconBtn} onPress={newChat} disabled={loading}>
+              <Ionicons name="create-outline" size={24} color={C.text} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <FlatList
@@ -1300,7 +1505,7 @@ function Main() {
             loading ? (
               <View style={s.botRow}>
                 <Image source={require('./assets/dux-icon.png')} style={s.botAvatar} />
-                <TypingDots />
+                <GeneratingPill />
               </View>
             ) : null
           }
@@ -1489,6 +1694,30 @@ function Main() {
               <Text style={s.codeNavText}>{tr.ghTitle}</Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[s.codeNav, { marginTop: 8 }]}
+              onPress={() => {
+                closeDrawer();
+                setTimeout(() => setTlOpen(true), 250);
+              }}
+            >
+              <Ionicons name="language-outline" size={20} color={C.accent} />
+              <Text style={s.codeNavText}>{tr.tlTitle}</Text>
+            </TouchableOpacity>
+
+            {dev && (
+              <TouchableOpacity
+                style={[s.codeNav, { marginTop: 8, borderColor: C.gold }]}
+                onPress={() => {
+                  closeDrawer();
+                  setTimeout(() => setAdminOpen(true), 250);
+                }}
+              >
+                <Ionicons name="shield-checkmark-outline" size={20} color={C.gold} />
+                <Text style={s.codeNavText}>{tr.admTitle}</Text>
+              </TouchableOpacity>
+            )}
+
             <Text style={s.section}>{tr.recent}</Text>
             <View style={s.searchBox}>
               <Ionicons name="search" size={18} color={C.muted} />
@@ -1534,7 +1763,10 @@ function Main() {
               <View style={s.avatar}>
                 <Text style={s.avatarText}>{profile ? profile.name.charAt(0).toUpperCase() : ''}</Text>
               </View>
-              <Text style={s.profileName} numberOfLines={1}>{profile ? profile.name : ''}</Text>
+              <Text style={s.profileName} numberOfLines={1}>
+                {dev && <Text style={s.devTag}>DEV </Text>}
+                {profile ? profile.name : ''}
+              </Text>
               <Text style={[s.badge, premium && s.badgePro]}>{dev ? 'DEV' : premium ? 'PRO' : left + '/' + limit}</Text>
               <TouchableOpacity
                 onPress={() => {
@@ -1612,6 +1844,180 @@ function Main() {
             </View>
           </Pressable>
         </Pressable>
+      </Modal>
+
+      <Modal visible={tlOpen} animationType="slide" onRequestClose={() => setTlOpen(false)}>
+        <SafeAreaProvider>
+          <SafeAreaView style={s.screen}>
+            <View style={s.header}>
+              <View style={s.iconBtn} />
+              <Text style={s.headerTitle}>{tr.tlTitle}</Text>
+              <TouchableOpacity style={s.iconBtn} onPress={() => setTlOpen(false)}>
+                <Ionicons name="close" size={26} color={C.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={s.setList} keyboardShouldPersistTaps="handled">
+              <TextInput
+                style={s.codePrompt}
+                value={tlText}
+                onChangeText={setTlText}
+                multiline
+                placeholder={tr.tlAsk}
+                placeholderTextColor={C.muted}
+              />
+              <Text style={s.cardHint}>{tr.tlTo}</Text>
+              <View style={s.tlRow}>
+                {TL_LANGS.map((l) => (
+                  <TouchableOpacity
+                    key={l.id}
+                    style={[s.tlChip, tlTarget === l.id && s.langBtnOn]}
+                    onPress={() => setTlTarget(l.id)}
+                  >
+                    <Text style={[s.langText, tlTarget === l.id && s.langTextOn]}>{l.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <TouchableOpacity
+                style={[s.newBtn, (tlBusy || !tlText.trim()) && s.sendOff]}
+                onPress={runTranslate}
+                disabled={tlBusy || !tlText.trim()}
+              >
+                {tlBusy ? (
+                  <ActivityIndicator color={C.accentInk} />
+                ) : (
+                  <Text style={[s.newBtnText, !tlText.trim() && s.newBtnTextOff]}>{tr.tlRun}</Text>
+                )}
+              </TouchableOpacity>
+              {!!tlResult && (
+                <View style={s.card}>
+                  <Text style={s.cardHint}>{tr.tlResult}</Text>
+                  <Text style={s.botText} selectable>{tlResult}</Text>
+                  <TouchableOpacity onPress={() => copyText(tlResult)} hitSlop={10} style={s.copyBtn}>
+                    <Ionicons name={copied === tlResult ? 'checkmark' : 'copy-outline'} size={18} color={C.muted} />
+                  </TouchableOpacity>
+                </View>
+              )}
+            </ScrollView>
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </Modal>
+
+      <Modal visible={notifOpen} animationType="slide" onRequestClose={() => setNotifOpen(false)}>
+        <SafeAreaProvider>
+          <SafeAreaView style={s.screen}>
+            <View style={s.header}>
+              <TouchableOpacity style={s.iconBtn} onPress={() => setNotifOpen(false)}>
+                <Ionicons name="arrow-back" size={24} color={C.text} />
+              </TouchableOpacity>
+              <Text style={s.headerTitle}>{tr.notifTitle}</Text>
+              <View style={s.iconBtn} />
+            </View>
+            <View style={s.tabs}>
+              {['all', 'unread'].map((t) => (
+                <TouchableOpacity key={t} onPress={() => setNotifTab(t)} style={[s.tab, notifTab === t && s.tabOn]}>
+                  <Text style={[s.tabText, notifTab === t && { color: C.text, fontWeight: '700' }]}>
+                    {t === 'all' ? tr.nAll : tr.nUnread}{t === 'unread' && unread ? ' (' + unread + ')' : ''}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <FlatList
+              data={shownNotifs}
+              keyExtractor={(n) => String(n.id)}
+              contentContainerStyle={{ padding: 16, gap: 12 }}
+              ListEmptyComponent={<Text style={[s.hint, { textAlign: 'center', marginTop: 40 }]}>{tr.nNone}</Text>}
+              renderItem={({ item }) => (
+                <Appear>
+                  <View style={[s.nCard, !item.is_read && s.nCardNew]}>
+                    <Ionicons name="notifications" size={20} color={item.is_read ? C.muted : C.accent} style={{ marginTop: 2 }} />
+                    <View style={s.flex}>
+                      <View style={s.nTop}>
+                        <Text style={s.nTitle} numberOfLines={1}>{item.title}</Text>
+                        <Text style={s.nTime}>{ago(item.created_at)}</Text>
+                      </View>
+                      <Text style={s.nBody}>{item.body}</Text>
+                      {!item.is_read && (
+                        <TouchableOpacity onPress={() => markRead(item.id)} style={{ alignSelf: 'flex-end', marginTop: 8 }} hitSlop={8}>
+                          <Text style={s.nMark}>{tr.nMarkRead}</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                </Appear>
+              )}
+            />
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </Modal>
+
+      <Modal visible={adminOpen && dev} animationType="slide" onRequestClose={() => setAdminOpen(false)}>
+        <SafeAreaProvider>
+          <SafeAreaView style={s.screen}>
+            <View style={s.header}>
+              <View style={s.iconBtn} />
+              <Text style={s.headerTitle}>{tr.admTitle}</Text>
+              <TouchableOpacity style={s.iconBtn} onPress={() => setAdminOpen(false)}>
+                <Ionicons name="close" size={26} color={C.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView contentContainerStyle={s.setList} keyboardShouldPersistTaps="handled">
+              <View style={s.card}>
+                <Text style={s.cardTitle}>{tr.admGrant}</Text>
+                <TextInput
+                  style={s.codeInput}
+                  value={admEmail}
+                  onChangeText={setAdmEmail}
+                  placeholder={tr.admUser}
+                  placeholderTextColor={C.muted}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+                <TextInput
+                  style={s.codeInput}
+                  value={admDays}
+                  onChangeText={setAdmDays}
+                  placeholder={tr.admDays}
+                  placeholderTextColor={C.muted}
+                  keyboardType="number-pad"
+                />
+                <TouchableOpacity
+                  style={[s.newBtn, (admBusy || !admEmail.trim()) && s.sendOff]}
+                  onPress={admGrant}
+                  disabled={admBusy || !admEmail.trim()}
+                >
+                  <Text style={s.newBtnText}>{tr.admGrant}</Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={s.card}>
+                <Text style={s.cardTitle}>{tr.notifTitle}</Text>
+                <TextInput
+                  style={s.codeInput}
+                  value={admTitle}
+                  onChangeText={setAdmTitle}
+                  placeholder={tr.admMsgTitle}
+                  placeholderTextColor={C.muted}
+                  maxLength={60}
+                />
+                <TextInput
+                  style={[s.codeInput, { minHeight: 90, textAlignVertical: 'top', paddingTop: 12 }]}
+                  value={admBody}
+                  onChangeText={setAdmBody}
+                  placeholder={tr.admMsgBody}
+                  placeholderTextColor={C.muted}
+                  multiline
+                  maxLength={400}
+                />
+                <TouchableOpacity style={[s.newBtn, admBusy && s.sendOff]} onPress={() => admSend(true)} disabled={admBusy}>
+                  <Text style={s.newBtnText}>{tr.admSendAll}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={s.ghostBtn} onPress={() => admSend(false)} disabled={admBusy}>
+                  <Text style={s.ghostText}>{tr.admSendOne}</Text>
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
 
       <Modal visible={reportOpen} animationType="slide" onRequestClose={() => setReportOpen(false)}>
@@ -1813,7 +2219,10 @@ function Main() {
                   <View style={s.avatar}>
                     <Text style={s.avatarText}>{profile ? profile.name.charAt(0).toUpperCase() : ''}</Text>
                   </View>
-                  <Text style={s.profileName} numberOfLines={1}>{profile ? profile.name : ''}</Text>
+                  <Text style={s.profileName} numberOfLines={1}>
+                    {dev && <Text style={s.devTag}>DEV </Text>}
+                    {profile ? profile.name : ''}
+                  </Text>
                   <Text style={[s.badge, premium && s.badgePro]}>{dev ? 'DEVELOPER' : premium ? 'PREMIUM' : 'FREE'}</Text>
                 </View>
               </View>
@@ -2015,8 +2424,26 @@ const makeStyles = (C) => StyleSheet.create({
   codeCopyText: { color: C.muted, fontSize: 12 },
   codeText: { color: C.codeInk, fontFamily: MONO, fontSize: 13.5, lineHeight: 20, padding: 12 },
 
-  dots: { flexDirection: 'row', gap: 6, alignItems: 'center', height: 28 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent },
+  genPill: { flexDirection: 'row', alignItems: 'center', gap: 14, alignSelf: 'flex-start', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 22, backgroundColor: C.surface2, borderWidth: 1, borderColor: C.border },
+  genTitle: { color: C.text, fontSize: 16, fontWeight: '700' },
+  genSub: { color: C.muted, fontSize: 13, marginTop: 2 },
+
+  bellBadge: { position: 'absolute', top: 3, right: 1, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#E5197D', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  bellBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  tabs: { flexDirection: 'row', gap: 22, paddingHorizontal: 20, paddingTop: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
+  tab: { paddingBottom: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabOn: { borderBottomColor: '#E5197D' },
+  tabText: { color: C.muted, fontSize: 15 },
+  nCard: { flexDirection: 'row', gap: 12, padding: 16, borderRadius: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border },
+  nCardNew: { borderColor: C.accent },
+  nTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  nTitle: { flex: 1, color: C.text, fontSize: 15, fontWeight: '700' },
+  nTime: { color: C.muted, fontSize: 12 },
+  nBody: { color: C.muted, fontSize: 14, lineHeight: 21, marginTop: 4 },
+  nMark: { color: '#E5197D', fontSize: 13, fontWeight: '600' },
+  tlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tlChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: C.surface2 },
+  devTag: { color: C.goldInk, backgroundColor: C.gold, fontSize: 11, fontWeight: '800', overflow: 'hidden' },
 
   empty: { alignItems: 'flex-start', paddingTop: 36, gap: 10, paddingHorizontal: 4 },
   logo: { width: 56, height: 56, borderRadius: 16, marginBottom: 14 },
