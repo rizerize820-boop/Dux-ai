@@ -1,5 +1,5 @@
-
 import UpdateGate from './UpdateGate';
+import AdminPanel from './AdminPanel';
 import { Component, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Animated, AppState, Appearance, BackHandler, Dimensions, FlatList, Image,
@@ -150,6 +150,7 @@ const STR = {
     fileBigMsg2: 'Кішірек файл немесе қысқа видео таңдаңыз (шамамен 12 МБ дейін)',
     camPerm: 'Камераға рұқсат керек', limitHit: 'Күндік лимит таусылды', limitTomorrow: 'Лимит ертең жаңарады',
     limitFree: (f, p) => 'Тегін тарифте күніне ' + f + ' сұрақ. Premium-ға ауысып, күніне ' + p + ' сұрақ қойыңыз.',
+    banned: 'Аккаунтыңыз бұғатталған. Сұрақтарыңыз болса, «Қате туралы хабарлау» арқылы жазыңыз.',
     close: 'Жабу', offline: 'Интернет байланысы жоқ. Тексеріп, қайта көріңіз',
     signup: 'Жаңа аккаунт жасау', signin: 'Аккаунтқа кіру',
     notConfigured: 'Supabase бапталмаған: config.js ішіне SUPABASE_URL және SUPABASE_ANON_KEY қойыңыз',
@@ -173,11 +174,11 @@ const STR = {
     stop: 'Тоқтату', regen: 'Қайта жасау',
     search: 'Чаттардан іздеу', noMatch: 'Ештеңе табылмады', rename: 'Атын өзгерту', renameTitle: 'Чат атауы', save: 'Сақтау',
     report: 'Қате туралы хабарлау', reportAsk: 'Не болды? Қатені сипаттаңыз', reportSend: 'Жіберу', reportEmpty: 'Қатені сипаттаңыз',
+    reportOk: 'Хатыңыз жіберілді. Жауап хабарламалар бөлімінде келеді.',
     notifTitle: 'Хабарламалар', nAll: 'Барлығы', nUnread: 'Оқылмаған', nMarkRead: 'Оқылды деп белгілеу', nNone: 'Хабарлама жоқ',
     tNow: 'қазір', tMin: 'мин бұрын', tHr: 'сағ бұрын', tDay: 'күн бұрын',
     genTitle: 'Жауап дайындалуда', genTime: 'Өткен уақыт',
-    admTitle: 'Админ панель', admUser: 'Қолданушы email', admDays: 'Күн саны (0 = Premium алу)', admGrant: 'Premium беру',
-    admMsgTitle: 'Хабарлама тақырыбы', admMsgBody: 'Хабарлама мәтіні', admSendAll: 'Барлығына жіберу', admSendOne: 'Осы email-ге жіберу', admSent: 'Жіберілді', admDone: 'Дайын',
+    admTitle: 'Админ панель',
     notifDoneTitle: 'Жауап дайын',
     tlTitle: 'Аудармашы', tlAsk: 'Аудару керек мәтінді жазыңыз', tlRun: 'Аудару', tlTo: 'Қай тілге', tlResult: 'Аударма',
   },
@@ -202,6 +203,7 @@ const STR = {
     fileBigMsg2: 'Выберите файл поменьше или короткое видео (до 12 МБ)',
     camPerm: 'Нужен доступ к камере', limitHit: 'Дневной лимит исчерпан', limitTomorrow: 'Лимит обновится завтра',
     limitFree: (f, p) => 'На бесплатном тарифе ' + f + ' вопросов в день. Перейдите на Premium, чтобы задавать ' + p + '.',
+    banned: 'Ваш аккаунт заблокирован. Если есть вопросы, напишите через «Сообщить об ошибке».',
     close: 'Закрыть', offline: 'Нет интернета. Проверьте соединение и повторите',
     signup: 'Создать аккаунт', signin: 'Вход в аккаунт',
     notConfigured: 'Supabase не настроен: укажите SUPABASE_URL и SUPABASE_ANON_KEY в config.js',
@@ -225,11 +227,11 @@ const STR = {
     stop: 'Остановить', regen: 'Повторить',
     search: 'Поиск по чатам', noMatch: 'Ничего не найдено', rename: 'Переименовать', renameTitle: 'Название чата', save: 'Сохранить',
     report: 'Сообщить об ошибке', reportAsk: 'Что случилось? Опишите ошибку', reportSend: 'Отправить', reportEmpty: 'Опишите ошибку',
+    reportOk: 'Сообщение отправлено. Ответ придёт в разделе уведомлений.',
     notifTitle: 'Уведомления', nAll: 'Все', nUnread: 'Непрочитанные', nMarkRead: 'Отметить прочитанным', nNone: 'Уведомлений нет',
     tNow: 'сейчас', tMin: 'мин назад', tHr: 'ч назад', tDay: 'дн назад',
     genTitle: 'Генерирую ответ', genTime: 'Прошло',
-    admTitle: 'Админ-панель', admUser: 'Email пользователя', admDays: 'Дней (0 = забрать Premium)', admGrant: 'Выдать Premium',
-    admMsgTitle: 'Заголовок сообщения', admMsgBody: 'Текст сообщения', admSendAll: 'Отправить всем', admSendOne: 'Отправить на этот email', admSent: 'Отправлено', admDone: 'Готово',
+    admTitle: 'Админ-панель',
     notifDoneTitle: 'Ответ готов',
     tlTitle: 'Переводчик', tlAsk: 'Введите текст для перевода', tlRun: 'Перевести', tlTo: 'На какой язык', tlResult: 'Перевод',
   },
@@ -254,6 +256,7 @@ const STR = {
     fileBigMsg2: 'Choose a smaller file or a shorter video (up to 12 MB)',
     camPerm: 'Camera access is required', limitHit: 'Daily limit reached', limitTomorrow: 'The limit resets tomorrow',
     limitFree: (f, p) => 'The free plan allows ' + f + ' questions a day. Upgrade to Premium for ' + p + '.',
+    banned: 'Your account is blocked. If you have questions, write to us via "Report a bug".',
     close: 'Close', offline: 'No internet connection. Check it and try again',
     signup: 'Create an account', signin: 'Sign in to your account',
     notConfigured: 'Supabase is not set up: add SUPABASE_URL and SUPABASE_ANON_KEY to config.js',
@@ -277,11 +280,11 @@ const STR = {
     stop: 'Stop', regen: 'Regenerate',
     search: 'Search chats', noMatch: 'Nothing found', rename: 'Rename', renameTitle: 'Chat name', save: 'Save',
     report: 'Report a bug', reportAsk: 'What happened? Describe the bug', reportSend: 'Send', reportEmpty: 'Describe the bug',
+    reportOk: 'Your message was sent. The reply will arrive in Notifications.',
     notifTitle: 'Notifications', nAll: 'All', nUnread: 'Unread', nMarkRead: 'Mark as read', nNone: 'No notifications',
     tNow: 'now', tMin: 'min ago', tHr: 'h ago', tDay: 'd ago',
     genTitle: 'Generating response', genTime: 'Elapsed',
-    admTitle: 'Admin panel', admUser: 'User email', admDays: 'Days (0 = remove Premium)', admGrant: 'Grant Premium',
-    admMsgTitle: 'Message title', admMsgBody: 'Message text', admSendAll: 'Send to everyone', admSendOne: 'Send to this email', admSent: 'Sent', admDone: 'Done',
+    admTitle: 'Admin panel',
     notifDoneTitle: 'AI response ready',
     tlTitle: 'Translator', tlAsk: 'Enter the text to translate', tlRun: 'Translate', tlTo: 'Translate to', tlResult: 'Translation',
   },
@@ -301,6 +304,21 @@ let tr = STR.kk;
 
 const modelName = (id) => (id === 'fast' ? tr.modelFast : id === 'pro' ? tr.modelPro : tr.modelAuto);
 const modelDesc = (id) => (id === 'fast' ? tr.modelFastD : id === 'pro' ? tr.modelProD : tr.modelAutoD);
+
+// Лимит таусылғанда немесе аккаунт бұғатталғанда хабар көрсетеді
+const limitAlert = (q, onPremium) => {
+  if (q.banned) {
+    Alert.alert(tr.error, tr.banned);
+    return;
+  }
+  Alert.alert(
+    tr.limitHit,
+    q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY),
+    q.premium || !onPremium
+      ? [{ text: 'OK' }]
+      : [{ text: tr.close, style: 'cancel' }, { text: 'Premium', onPress: onPremium }]
+  );
+};
 
 // Файл мазмұны (data) жадта ғана тұрады, тарихқа аты мен түрі сақталады
 const strip = (m) =>
@@ -578,17 +596,13 @@ function Main() {
   const [renameText, setRenameText] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportText, setReportText] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
   // Хабарламалар
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifs, setNotifs] = useState([]);
   const [notifTab, setNotifTab] = useState('all');
-  // Админ панель
+  // Админ панель (AdminPanel.js)
   const [adminOpen, setAdminOpen] = useState(false);
-  const [admEmail, setAdmEmail] = useState('');
-  const [admDays, setAdmDays] = useState('30');
-  const [admTitle, setAdmTitle] = useState('');
-  const [admBody, setAdmBody] = useState('');
-  const [admBusy, setAdmBusy] = useState(false);
   // Аудармашы беті
   const [tlOpen, setTlOpen] = useState(false);
   const [tlText, setTlText] = useState('');
@@ -711,7 +725,7 @@ function Main() {
     });
   }, [uid]);
 
-  // Қолданба ішіндегі хабарламалар (әр минут сайын жаңарады)
+  // Қолданба ішіндегі хабарламалар (әр 30 секунд сайын жаңарады)
   const loadNotifs = async () => {
     if (!uid) return;
     const { data, error } = await supabase.rpc('get_notifications');
@@ -751,26 +765,6 @@ function Main() {
   const markRead = (id) => {
     setNotifs((p) => p.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     supabase.rpc('mark_notification_read', { p_id: id }).then(() => {});
-  };
-
-  // Админ әрекеттері (тексеру сервердегі SQL функцияларында жасалады)
-  const adminCall = async (fn, args, okText) => {
-    setAdmBusy(true);
-    try {
-      const { error } = await supabase.rpc(fn, args);
-      if (error) throw error;
-      Alert.alert(okText);
-    } catch (e) {
-      Alert.alert(tr.error, e.message);
-    } finally {
-      setAdmBusy(false);
-    }
-  };
-  const admGrant = () =>
-    adminCall('admin_grant_premium', { p_email: admEmail.trim(), p_days: parseInt(admDays, 10) || 0 }, tr.admDone);
-  const admSend = (toAll) => {
-    if (!admTitle.trim() || !admBody.trim() || (!toAll && !admEmail.trim())) return;
-    adminCall('admin_send', { p_title: admTitle.trim(), p_body: admBody.trim(), p_email: toAll ? null : admEmail.trim() }, tr.admSent);
   };
 
   // Чаттар әр аккаунт үшін құрылғыда бөлек сақталады
@@ -1099,13 +1093,7 @@ function Main() {
     setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
     if (!q.ok) {
       setLoading(false);
-      Alert.alert(
-        tr.limitHit,
-        q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY),
-        q.premium
-          ? [{ text: 'OK' }]
-          : [{ text: tr.close, style: 'cancel' }, { text: 'Premium', onPress: () => setSettings(true) }]
-      );
+      limitAlert(q, () => setSettings(true));
       return;
     }
     const token = ++runRef.current;
@@ -1230,7 +1218,7 @@ function Main() {
       if (error) throw error;
       setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
       if (!q.ok) {
-        Alert.alert(tr.limitHit, q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY));
+        limitAlert(q);
         return;
       }
       ghHist.current.push({ role: 'user', content: text });
@@ -1257,7 +1245,7 @@ function Main() {
       setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
       if (!q.ok) {
         setImgBusy(false);
-        Alert.alert(tr.limitHit, q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY));
+        limitAlert(q);
         return;
       }
       const { data: authData } = await supabase.auth.getSession();
@@ -1283,7 +1271,7 @@ function Main() {
       if (error) throw error;
       setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
       if (!q.ok) {
-        Alert.alert(tr.limitHit, q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY));
+        limitAlert(q);
         return;
       }
       const ask =
@@ -1309,7 +1297,7 @@ function Main() {
       if (error) throw error;
       setStatus((p) => ({ ...p, used: q.used, limit: q.limit, premium: q.premium, dev: !!q.dev }));
       if (!q.ok) {
-        Alert.alert(tr.limitHit, q.premium ? tr.limitTomorrow : tr.limitFree(FREE_DAILY, PREMIUM_DAILY));
+        limitAlert(q);
         return;
       }
       const target = TL_LANGS.find((l) => l.id === tlTarget) || TL_LANGS[2];
@@ -1327,7 +1315,8 @@ function Main() {
     }
   };
 
-  // Қате туралы хабарлау: жүйелік "бөлісу" терезесі ашылады (Telegram, пошта т.б.)
+  // Қате туралы хабарлау: хат серверге (админ панельдегі «Хаттар») түседі.
+  // Сервер қолжетімсіз болса, жүйелік «бөлісу» терезесі ашылады
   const sendReport = async () => {
     const t = reportText.trim();
     if (!t) {
@@ -1335,17 +1324,30 @@ function Main() {
       return;
     }
     const info = [
-      'Dux AI bug report',
       'OS: ' + Platform.OS + ' ' + Platform.Version,
       'Lang: ' + lang + ', theme: ' + theme + ', model: ' + model,
       'Plan: ' + (dev ? 'dev' : premium ? 'premium' : 'free') + ', used: ' + used + '/' + limit,
-      'User: ' + (uid || '-'),
     ].join('\n');
+    setReportBusy(true);
     try {
-      await Share.share({ message: t + '\n\n' + info });
+      const { error } = await supabase.rpc('submit_report', { p_body: t, p_meta: info });
+      if (error) throw error;
       setReportOpen(false);
       setReportText('');
-    } catch (e) {}
+      Alert.alert(tr.reportOk);
+    } catch (e) {
+      if (/Network request failed/i.test(e.message)) {
+        Alert.alert(tr.error, tr.offline);
+      } else {
+        try {
+          await Share.share({ message: 'Dux AI bug report\n\n' + t + '\n\n' + info + '\nUser: ' + (uid || '-') });
+          setReportOpen(false);
+          setReportText('');
+        } catch (e2) {}
+      }
+    } finally {
+      setReportBusy(false);
+    }
   };
 
   const canSend = (input.trim().length > 0 || !!file) && !loading && !picking;
@@ -1960,75 +1962,7 @@ function Main() {
         </SafeAreaProvider>
       </Modal>
 
-      <Modal visible={adminOpen && dev} animationType="slide" onRequestClose={() => setAdminOpen(false)}>
-        <SafeAreaProvider>
-          <SafeAreaView style={s.screen}>
-            <View style={s.header}>
-              <View style={s.iconBtn} />
-              <Text style={s.headerTitle}>{tr.admTitle}</Text>
-              <TouchableOpacity style={s.iconBtn} onPress={() => setAdminOpen(false)}>
-                <Ionicons name="close" size={26} color={C.text} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView contentContainerStyle={s.setList} keyboardShouldPersistTaps="handled">
-              <View style={s.card}>
-                <Text style={s.cardTitle}>{tr.admGrant}</Text>
-                <TextInput
-                  style={s.codeInput}
-                  value={admEmail}
-                  onChangeText={setAdmEmail}
-                  placeholder={tr.admUser}
-                  placeholderTextColor={C.muted}
-                  autoCapitalize="none"
-                  keyboardType="email-address"
-                />
-                <TextInput
-                  style={s.codeInput}
-                  value={admDays}
-                  onChangeText={setAdmDays}
-                  placeholder={tr.admDays}
-                  placeholderTextColor={C.muted}
-                  keyboardType="number-pad"
-                />
-                <TouchableOpacity
-                  style={[s.newBtn, (admBusy || !admEmail.trim()) && s.sendOff]}
-                  onPress={admGrant}
-                  disabled={admBusy || !admEmail.trim()}
-                >
-                  <Text style={s.newBtnText}>{tr.admGrant}</Text>
-                </TouchableOpacity>
-              </View>
-
-              <View style={s.card}>
-                <Text style={s.cardTitle}>{tr.notifTitle}</Text>
-                <TextInput
-                  style={s.codeInput}
-                  value={admTitle}
-                  onChangeText={setAdmTitle}
-                  placeholder={tr.admMsgTitle}
-                  placeholderTextColor={C.muted}
-                  maxLength={60}
-                />
-                <TextInput
-                  style={[s.codeInput, { minHeight: 90, textAlignVertical: 'top', paddingTop: 12 }]}
-                  value={admBody}
-                  onChangeText={setAdmBody}
-                  placeholder={tr.admMsgBody}
-                  placeholderTextColor={C.muted}
-                  multiline
-                  maxLength={400}
-                />
-                <TouchableOpacity style={[s.newBtn, admBusy && s.sendOff]} onPress={() => admSend(true)} disabled={admBusy}>
-                  <Text style={s.newBtnText}>{tr.admSendAll}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={s.ghostBtn} onPress={() => admSend(false)} disabled={admBusy}>
-                  <Text style={s.ghostText}>{tr.admSendOne}</Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-          </SafeAreaView>
-        </SafeAreaProvider>
-      </Modal>
+      <AdminPanel visible={adminOpen && dev} onClose={() => setAdminOpen(false)} C={C} s={s} lang={lang} />
 
       <Modal visible={reportOpen} animationType="slide" onRequestClose={() => setReportOpen(false)}>
         <SafeAreaProvider>
@@ -2046,15 +1980,20 @@ function Main() {
                 value={reportText}
                 onChangeText={setReportText}
                 multiline
+                maxLength={4000}
                 placeholder={tr.reportAsk}
                 placeholderTextColor={C.muted}
               />
               <TouchableOpacity
-                style={[s.newBtn, !reportText.trim() && s.sendOff]}
+                style={[s.newBtn, (reportBusy || !reportText.trim()) && s.sendOff]}
                 onPress={sendReport}
-                disabled={!reportText.trim()}
+                disabled={reportBusy || !reportText.trim()}
               >
-                <Text style={[s.newBtnText, !reportText.trim() && s.newBtnTextOff]}>{tr.reportSend}</Text>
+                {reportBusy ? (
+                  <ActivityIndicator color={C.accentInk} />
+                ) : (
+                  <Text style={[s.newBtnText, !reportText.trim() && s.newBtnTextOff]}>{tr.reportSend}</Text>
+                )}
               </TouchableOpacity>
             </ScrollView>
           </SafeAreaView>
