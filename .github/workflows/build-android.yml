@@ -19,7 +19,7 @@ jobs:
       - name: Create Expo Android project
         run: |
           npx create-expo-app@latest app --template blank --no-install
-          cp App.js gemini.js github.js config.js supabase.js app.json eas.json app/
+          cp ./*.js app.json eas.json app/
           mkdir -p app/assets
           cp -r assets/. app/assets/
           cd app
