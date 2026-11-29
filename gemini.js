@@ -112,7 +112,7 @@ async function askCompat(p, messages, userName, premium) {
       lastError = p.name + ': бос жауап';
       continue;
     }
-    lastError = p.name + ': ' + ((json.error && json.error.message) || res.status);
+    lastError = p.name + ' ' + res.status + ': ' + String((json.error && json.error.message) || json.message || json.detail || '').slice(0, 160);
     // 401/403 — кілт қате: келесі сервиске; қалған қателер (404, 413, 429, 5xx) — келесі модельді көреміз
     if (res.status === 401 || res.status === 403) break;
   }
@@ -181,7 +181,7 @@ export async function askGemini(apiKey, allMessages, userName, premium) {
       try {
         return await askCompat(p, slim, userName, premium);
       } catch (e) {
-        compatErr = compatErr || e.message;
+        compatErr = compatErr ? compatErr + ' | ' + e.message : e.message;
         console.log(e.message);
       }
     }
