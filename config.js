@@ -14,4 +14,4 @@ export const BUY_URL = '';
 export const GITHUB_CLIENT_ID = 'Ov23li6gSUvGM1RfCTWG';
 
 // Mistral (console.mistral.ai) — тегін Experiment жоспары, ең көп сұрау
-export const MISTRAL_KEY = 'mstrl_tBo6Ubug0FVVRUH4iPGA8CfywNRS1IuD_2LBQKF';
+export const MISTRAL_KEY = process.env.EXPO_PUBLIC_MISTRAL_API_KEY || '';
