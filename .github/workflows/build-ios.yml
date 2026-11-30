@@ -27,7 +27,7 @@ jobs:
           npx expo install --fix
           npm dedupe || true
           npx expo-doctor || true
-          echo "EXPO_PUBLIC_GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}" > .env
+          : > .env
 
       - name: Prebuild iOS
         working-directory: app
