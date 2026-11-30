@@ -28,6 +28,7 @@ jobs:
           npm dedupe || true
           npx expo-doctor || true
           echo "EXPO_PUBLIC_MISTRAL_API_KEY=${{ secrets.MISTRAL_API_KEY }}" > .env
+          echo "EXPO_PUBLIC_GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}" >> .env
 
       - name: Prebuild iOS
         working-directory: app
