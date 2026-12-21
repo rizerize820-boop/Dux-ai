@@ -183,7 +183,7 @@ const STR = {
     genTitle: 'Жауап дайындалуда', genTime: 'Өткен уақыт',
     admTitle: 'Админ панель',
     notifDoneTitle: 'Жауап дайын',
-    nyTitle: 'Жаңа жылдық оқиға', tlTitle: 'Аудармашы', tlAsk: 'Аудару керек мәтінді жазыңыз', tlRun: 'Аудару', tlTo: 'Қай тілге', tlResult: 'Аударма',
+    nyTitle: 'New Year 2027', tlTitle: 'Аудармашы', tlAsk: 'Аудару керек мәтінді жазыңыз', tlRun: 'Аудару', tlTo: 'Қай тілге', tlResult: 'Аударма',
   },
   ru: {
     suggestions: [
@@ -236,7 +236,7 @@ const STR = {
     genTitle: 'Генерирую ответ', genTime: 'Прошло',
     admTitle: 'Админ-панель',
     notifDoneTitle: 'Ответ готов',
-    nyTitle: 'Новогоднее событие', tlTitle: 'Переводчик', tlAsk: 'Введите текст для перевода', tlRun: 'Перевести', tlTo: 'На какой язык', tlResult: 'Перевод',
+    nyTitle: 'New Year 2027', tlTitle: 'Переводчик', tlAsk: 'Введите текст для перевода', tlRun: 'Перевести', tlTo: 'На какой язык', tlResult: 'Перевод',
   },
   en: {
     suggestions: [
@@ -289,7 +289,7 @@ const STR = {
     genTitle: 'Generating response', genTime: 'Elapsed',
     admTitle: 'Admin panel',
     notifDoneTitle: 'AI response ready',
-    nyTitle: 'New Year Event', tlTitle: 'Translator', tlAsk: 'Enter the text to translate', tlRun: 'Translate', tlTo: 'Translate to', tlResult: 'Translation',
+    nyTitle: 'New Year 2027', tlTitle: 'Translator', tlAsk: 'Enter the text to translate', tlRun: 'Translate', tlTo: 'Translate to', tlResult: 'Translation',
   },
 };
 
@@ -624,7 +624,22 @@ function Main() {
     AsyncStorage.setItem('ny_event_2027_v1', JSON.stringify(next)).catch(() => {});
     Alert.alert(tr.nyTitle || 'Жаңа жылдық оқиға', msg);
   };
-  const nyDaysLeft = Math.max(0, Math.ceil((new Date('2027-01-01T00:00:00+05:00').getTime() - Date.now()) / 86400000));
+  const nyEndMs = new Date('2027-01-05T23:59:59+05:00').getTime();
+  const nyActive = Date.now() <= nyEndMs;
+  const nyDaysLeft = Math.max(0, Math.ceil((new Date('2027-01-05T23:59:59+05:00').getTime() - Date.now()) / 86400000));
+  const nyToday = new Date().toISOString().slice(0, 10);
+  const nySeedStr = String(uid || 'guest') + ':' + nyToday;
+  let nyHash = 0;
+  for (let i = 0; i < nySeedStr.length; i++) nyHash = ((nyHash << 5) - nyHash + nySeedStr.charCodeAt(i)) | 0;
+  const nyCodeSuffix = Math.abs(nyHash).toString(36).toUpperCase().slice(0, 4).padStart(4, 'X');
+  const nyDailyPromo = 'NY27-' + nyCodeSuffix;
+  const nyDailyGifts = [
+    { kk: 'Жеке промокод: ' + nyDailyPromo + ' · 2027 тілек жинағы', ru: 'Личный промокод: ' + nyDailyPromo + ' · Набор поздравлений', en: 'Personal code: ' + nyDailyPromo + ' · Greeting pack' },
+    { kk: 'Жеке промокод: ' + nyDailyPromo + ' · Қысқы ашықхат идеясы', ru: 'Личный промокод: ' + nyDailyPromo + ' · Идея открытки', en: 'Personal code: ' + nyDailyPromo + ' · Postcard idea' },
+    { kk: 'Жеке промокод: ' + nyDailyPromo + ' · 2027 мақсаттар жоспары', ru: 'Личный промокод: ' + nyDailyPromo + ' · План целей 2027', en: 'Personal code: ' + nyDailyPromo + ' · 2027 goals plan' },
+    { kk: 'Жеке промокод: ' + nyDailyPromo + ' · VIP қысқы көңіл-күй 🎄', ru: 'Личный промокод: ' + nyDailyPromo + ' · VIP зимний бонус 🎄', en: 'Personal code: ' + nyDailyPromo + ' · VIP winter bonus 🎄' },
+  ];
+  const nyTodayGift = nyDailyGifts[Math.abs(nyHash) % nyDailyGifts.length];
   const [tlText, setTlText] = useState('');
   const [tlTarget, setTlTarget] = useState('en');
   const [tlResult, setTlResult] = useState('');
@@ -1740,14 +1755,14 @@ function Main() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[s.codeNav, { marginTop: 8, borderColor: C.gold, backgroundColor: 'rgba(242,193,78,0.08)' }]}
+              style={[s.codeNav, { marginTop: 8, borderColor: '#DC2626', backgroundColor: '#DC2626' }]}
               onPress={() => {
                 closeDrawer();
                 setTimeout(() => setNyOpen(true), 250);
               }}
             >
-              <Ionicons name="gift-outline" size={20} color={C.gold} />
-              <Text style={[s.codeNavText, { color: C.gold, fontWeight: '700' }]}>{tr.nyTitle || 'Жаңа жылдық оқиға'}</Text>
+              <Text style={{ fontSize: 18 }}>🎄</Text>
+              <Text style={[s.codeNavText, { color: '#FFFFFF', fontWeight: '800' }]}>New Year 2027</Text>
             </TouchableOpacity>
 
             {dev && (
@@ -1903,13 +1918,20 @@ function Main() {
             </View>
             <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
               <View style={[s.card, { borderColor: C.gold, borderWidth: 1 }]}>
-                <Text style={{ color: C.gold, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 }}>
-                  {lang === 'ru' ? 'НОВОЕ СОБЫТИЕ · 2027' : lang === 'en' ? 'WINTER EVENT · 2027' : 'ҚЫСҚЫ ОҚИҒА · 2027'}
-                </Text>
-                <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', marginTop: 4 }}>
-                  {nyDaysLeft > 0
-                    ? (lang === 'ru' ? 'До Нового года: ' + nyDaysLeft + ' дн.' : lang === 'en' ? nyDaysLeft + ' days until 2027' : 'Жаңа жылға: ' + nyDaysLeft + ' күн')
-                    : (lang === 'ru' ? 'С Новым 2027 годом!' : lang === 'en' ? 'Happy New Year 2027!' : 'Жаңа 2027 жылыңмен!')}
+                <View style={{ alignItems: 'center', marginBottom: 8 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14 }}>
+                    <Text style={{ fontSize: 30 }}>🎅</Text>
+                    <Text style={{ fontSize: 54 }}>🎄</Text>
+                    <Text style={{ fontSize: 30 }}>🎅</Text>
+                  </View>
+                  <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '800', letterSpacing: 0.6, marginTop: 4 }}>
+                    NEW YEAR 2027
+                  </Text>
+                </View>
+                <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>
+                  {nyActive
+                    ? (lang === 'ru' ? 'Подарки каждый день до 5 января! (осталось ' + nyDaysLeft + ' дн.)' : lang === 'en' ? 'Daily gifts until Jan 5! (' + nyDaysLeft + ' days left)' : '5 қаңтарға дейін күн сайын сыйлық! (' + nyDaysLeft + ' күн қалды)')
+                    : (lang === 'ru' ? 'Событие завершено — с Новым 2027!' : lang === 'en' ? 'Event ended — Happy 2027!' : 'Оқиға аяқталды — 2027 құтты болсын!')}
                 </Text>
                 <Text style={{ color: C.muted, fontSize: 13.5, marginTop: 4, lineHeight: 19 }}>
                   {lang === 'ru'
@@ -1922,12 +1944,12 @@ function Main() {
 
               {[
                 {
-                  id: 'gift_wish',
+                  id: 'daily_' + nyToday,
                   icon: 'gift-outline',
-                  color: C.gold,
-                  title: lang === 'ru' ? 'Подарок 1: Тёплое поздравление' : lang === 'en' ? 'Gift 1: Holiday Wish' : 'Сыйлық 1: Жаңа жылдық тілек',
-                  desc: lang === 'ru' ? 'Готовый текст поздравления на 2027 год' : lang === 'en' ? 'Ready-to-send 2027 greeting' : '2027 жылға әдемі құттықтау мәтіні',
-                  reward: lang === 'ru' ? 'Открыто! Промо-код события: DUX2027' : lang === 'en' ? 'Claimed! Event code: DUX2027' : 'Ашылды! Оқиға коды: DUX2027',
+                  color: '#EF4444',
+                  title: lang === 'ru' ? 'Подарок дня (' + nyToday + ')' : lang === 'en' ? 'Daily Gift (' + nyToday + ')' : 'Бүгінгі сыйлық (' + nyToday + ')',
+                  desc: nyTodayGift[lang] || nyTodayGift.kk,
+                  reward: (lang === 'ru' ? 'Твой личный промокод на сегодня: ' : lang === 'en' ? 'Your personal promo code today: ' : 'Бүгінгі жеке промокодың: ') + nyDailyPromo,
                   prompt: lang === 'ru' ? 'Напиши красивое тёплое поздравление с Новым 2027 годом' : lang === 'en' ? 'Write a warm New Year 2027 wish' : '2027 жылға әдемі, жылы қазақша жаңа жылдық тілек жазып бер',
                 },
                 {
