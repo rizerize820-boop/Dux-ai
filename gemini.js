@@ -22,9 +22,9 @@ const e = (k) => (E[LANG] || E.kk)[k];
 
 // OpenAI үйлесімді сервистер (мәтін мен код үшін). Модель аты өзгерсе, осы жерде түзетіңіз
 const PROVIDERS = [
-  { name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', key: MISTRAL_KEY, models: ['open-mistral-nemo', 'ministral-8b-latest', 'mistral-small-latest', 'mistral-large-latest'] },
-  { name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', key: CEREBRAS_KEY, models: ['gpt-oss-120b', 'llama3.1-8b'] },
   { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'] },
+  { name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', key: CEREBRAS_KEY, models: ['gpt-oss-120b', 'llama3.1-8b'] },
+  { name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', key: MISTRAL_KEY, models: ['open-mistral-nemo', 'ministral-8b-latest', 'mistral-small-latest'] },
 ];
 
 const getTodayStr = () => {
@@ -226,12 +226,12 @@ export async function askGemini(apiKey, allMessages, userName, premium) {
     }
   }
   if (!hasFile) {
-    const r = await viaCompat();
-    if (r) return r;
     try {
       return await askGoogle(apiKey, messages, userName, false);
     } catch (e) {
-      throw new Error((compatErr ? compatErr + ' | ' : '') + 'Gemini: ' + e.message);
+      const r = await viaCompat();
+      if (r) return r;
+      throw new Error('Gemini: ' + e.message + (compatErr ? ' | ' + compatErr : ''));
     }
   }
   if (hasFile) {
