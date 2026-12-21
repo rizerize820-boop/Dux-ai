@@ -1,6 +1,8 @@
 import UpdateGate from './UpdateGate';
 import AdminPanel from './AdminPanel';
 import ErrorDialog from './ErrorDialog';
+import WinterOverlay from './WinterOverlay';
+import ConfirmModal from './ConfirmModal';
 import { Component, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, Animated, AppState, Appearance, BackHandler, Dimensions, FlatList, Image,
@@ -62,6 +64,7 @@ const CHATS = 'chats_v2';
 const LANG = 'lang_v1';
 const THEME_KEY = 'theme_v1';
 const MODEL_KEY = 'model_v1';
+const WINTER_KEY = 'winter_v1';
 const OLD_HISTORY = 'chat_history';
 const FREE_DAILY = 999999;
 const PREMIUM_DAILY = 999999;
@@ -74,9 +77,9 @@ const DRAWER_W = Math.min(330, Dimensions.get('window').width * 0.84);
 const THEMES = {
   dark: {
     bg: '#070E1A',
-    surface: '#0E182B',
+    surface: '#0C1628',
     surface2: '#15243E',
-    border: '#213557',
+    border: 'rgba(125, 211, 252, 0.17)',
     text: '#F0F6FF',
     muted: '#8EA2C2',
     accent: '#38BDF8',
@@ -90,10 +93,10 @@ const THEMES = {
     inlineInk: '#7DD3FC',
   },
   light: {
-    bg: '#F2F6FC',
+    bg: '#F4F8FD',
     surface: '#FFFFFF',
     surface2: '#E6EEF8',
-    border: '#CFDCED',
+    border: '#C9DDF2',
     text: '#0C1628',
     muted: '#586A87',
     accent: '#0284C7',
@@ -171,7 +174,7 @@ const STR = {
     premiumActiveMsg: (p) => 'Күніне ' + p + ' сұрақ және ең күшті модель қосулы.',
     until: 'Мерзімі', clearAll: 'Барлық чатты өшіру', logoutBtn: 'Аккаунттан шығу', language: 'Тіл',
     chooseLang: 'Тілді таңдаңыз', codeTitle: 'Code', codeAsk: 'Қандай код керек?', codeRun: 'Код жазу', imgTitle: 'Сурет', imgAsk: 'Қандай сурет салу керек? (мысалы: күн батқан тау)', imgRun: 'Сурет жасау', imgFail: 'Сурет жүктелмеді. Қайталап көріңіз', ghTitle: 'GitHub', ghLogin: 'GitHub арқылы кіру', ghCodeHint: 'Бетті ашып, мына кодты енгізіңіз:', ghOpen: 'github.com/login/device ашу', ghWait: 'Растауды күтуде…', ghLogout: 'GitHub-тан шығу', ghAsk: 'Репозиторий туралы сұраңыз немесе кодты өзгертуді сұраңыз', ghNoId: 'config.js ішіне GITHUB_CLIENT_ID қосыңыз', ghAllow: 'Орындау', ghDeny: 'Бас тарту', connectors: 'Коннекторлар', connect: 'Қосу', disconnect: 'Ажырату', notConnected: 'Қосылмаған', connectedAs: 'Қосылған', openIt: 'Ашу',
-    theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық',
+    theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық', winterTitle: 'Қысқы атмосфера', winterOn: 'Қосулы', winterOff: 'Өшірулі', winterHint: 'Жұмсақ қар, жоғарғы нәзік жарық және логотиптегі қар ұшқыны',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Тарифке қарай таңдалады', modelFast: 'Жылдам', modelFastD: 'Тез жауап береді',
     modelPro: 'Күшті', modelProD: 'Күрделі тапсырмаларға (Premium)', proOnly: 'Күшті модель тек Premium-да қолжетімді',
     stop: 'Тоқтату', regen: 'Қайта жасау',
@@ -224,7 +227,7 @@ const STR = {
     premiumActiveMsg: (p) => p + ' вопросов в день и самая сильная модель включены.',
     until: 'Действует до', clearAll: 'Удалить все чаты', logoutBtn: 'Выйти из аккаунта', language: 'Язык',
     chooseLang: 'Выберите язык', codeTitle: 'Code', codeAsk: 'Какой код нужен?', codeRun: 'Написать код', imgTitle: 'Картинки', imgAsk: 'Что нарисовать? (например: горы на закате)', imgRun: 'Создать картинку', imgFail: 'Картинка не загрузилась. Попробуйте ещё раз', ghTitle: 'GitHub', ghLogin: 'Войти через GitHub', ghCodeHint: 'Откройте страницу и введите этот код:', ghOpen: 'Открыть github.com/login/device', ghWait: 'Ждём подтверждения…', ghLogout: 'Выйти из GitHub', ghAsk: 'Спросите про репозиторий или попросите изменить код', ghNoId: 'Добавьте GITHUB_CLIENT_ID в config.js', ghAllow: 'Выполнить', ghDeny: 'Отмена', connectors: 'Коннекторы', connect: 'Подключить', disconnect: 'Отключить', notConnected: 'Не подключено', connectedAs: 'Подключено', openIt: 'Открыть',
-    theme: 'Тема', dark: 'Тёмная', light: 'Светлая',
+    theme: 'Тема', dark: 'Тёмная', light: 'Светлая', winterTitle: 'Зимняя атмосфера', winterOn: 'Включено', winterOff: 'Выключено', winterHint: 'Мягкий снег, верхний свет и снежинка на логотипе',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Выбирается по тарифу', modelFast: 'Быстрая', modelFastD: 'Отвечает быстро',
     modelPro: 'Мощная', modelProD: 'Для сложных задач (Premium)', proOnly: 'Мощная модель доступна только в Premium',
     stop: 'Остановить', regen: 'Повторить',
@@ -277,7 +280,7 @@ const STR = {
     premiumActiveMsg: (p) => p + ' questions a day and the strongest model are on.',
     until: 'Valid until', clearAll: 'Delete all chats', logoutBtn: 'Sign out', language: 'Language',
     chooseLang: 'Choose your language', codeTitle: 'Code', codeAsk: 'What code do you need?', codeRun: 'Write code', imgTitle: 'Images', imgAsk: 'What should I draw? (e.g. mountains at sunset)', imgRun: 'Create image', imgFail: 'The image failed to load. Try again', ghTitle: 'GitHub', ghLogin: 'Sign in with GitHub', ghCodeHint: 'Open the page and enter this code:', ghOpen: 'Open github.com/login/device', ghWait: 'Waiting for confirmation…', ghLogout: 'Sign out of GitHub', ghAsk: 'Ask about a repository or request a code change', ghNoId: 'Add GITHUB_CLIENT_ID to config.js', ghAllow: 'Run', ghDeny: 'Cancel', connectors: 'Connectors', connect: 'Connect', disconnect: 'Disconnect', notConnected: 'Not connected', connectedAs: 'Connected', openIt: 'Open',
-    theme: 'Theme', dark: 'Dark', light: 'Light',
+    theme: 'Theme', dark: 'Dark', light: 'Light', winterTitle: 'Winter atmosphere', winterOn: 'On', winterOff: 'Off', winterHint: 'Soft snow, subtle top lights and snowflake badge',
     modelTitle: 'Model', modelAuto: 'Auto', modelAutoD: 'Chosen by your plan', modelFast: 'Fast', modelFastD: 'Replies quickly',
     modelPro: 'Pro', modelProD: 'For complex tasks (Premium)', proOnly: 'The Pro model is available on Premium only',
     stop: 'Stop', regen: 'Regenerate',
@@ -563,6 +566,8 @@ function Main() {
   const [copied, setCopied] = useState(null);
   const [lang, setLang] = useState(detectLang());
   const [theme, setTheme] = useState(Appearance.getColorScheme() === 'light' ? 'light' : 'dark');
+  const [winter, setWinter] = useState(true);
+  const [confirmDlg, setConfirmDlg] = useState(null);
   const [model, setModel] = useState('auto');
   const [modelSheet, setModelSheet] = useState(false);
   // Ағымдағы тақырып пен тілді глобалдарға жазамыз (төмендегі компоненттер осыны оқиды)
@@ -683,11 +688,13 @@ function Main() {
 
   // Тақырып пен модель таңдауы сақталады
   useEffect(() => {
-    AsyncStorage.multiGet([THEME_KEY, MODEL_KEY])
+    AsyncStorage.multiGet([THEME_KEY, MODEL_KEY, WINTER_KEY])
       .then((r) => {
         const t = r[0][1];
         const m = r[1][1];
         if (t === 'light' || t === 'dark') setTheme(t);
+        const w = pairs[2] && pairs[2][1];
+        if (w === '0' || w === '1') setWinter(w === '1');
         if (m && MODEL_IDS.indexOf(m) > -1) setModel(m);
       })
       .catch(() => {});
@@ -708,6 +715,11 @@ function Main() {
   const chooseTheme = (t) => {
     setTheme(t);
     AsyncStorage.setItem(THEME_KEY, t).catch(() => {});
+  };
+  const toggleWinter = () => {
+    const next = !winter;
+    setWinter(next);
+    AsyncStorage.setItem(WINTER_KEY, next ? '1' : '0').catch(() => {});
   };
 
   const chooseModel = (m) => {
@@ -900,17 +912,18 @@ function Main() {
 
   const deleteChat = (id) => {
     if (loading) return;
-    Alert.alert(tr.delChatQ, tr.delChatMsg, [
-      { text: tr.cancel, style: 'cancel' },
-      {
-        text: tr.delete,
-        style: 'destructive',
-        onPress: () => {
-          setChats((prev) => prev.filter((c) => c.id !== id));
-          if (id === activeId) setActiveId(null);
-        },
+    setConfirmDlg({
+      title: tr.delChatQ,
+      message: tr.delChatMsg,
+      confirmText: tr.delete,
+      cancelText: tr.cancel,
+      danger: true,
+      icon: 'trash-outline',
+      onConfirm: () => {
+        setChats((prev) => prev.filter((c) => c.id !== id));
+        if (id === activeId) setActiveId(null);
       },
-    ]);
+    });
   };
 
   const startRename = (c) => {
@@ -940,17 +953,18 @@ function Main() {
   };
 
   const clearAll = () =>
-    Alert.alert(tr.clearAllQ, tr.clearAllMsg, [
-      { text: tr.cancel, style: 'cancel' },
-      {
-        text: tr.delete,
-        style: 'destructive',
-        onPress: () => {
-          setChats([]);
-          setActiveId(null);
-        },
+    setConfirmDlg({
+      title: tr.clearAllQ,
+      message: tr.clearAllMsg,
+      confirmText: tr.delete,
+      cancelText: tr.cancel,
+      danger: true,
+      icon: 'trash-outline',
+      onConfirm: () => {
+        setChats([]);
+        setActiveId(null);
       },
-    ]);
+    });
 
   const submitAuth = async () => {
     const email = emailInput.trim();
@@ -985,21 +999,22 @@ function Main() {
   };
 
   const logout = () => {
-    Alert.alert(tr.logoutQ, tr.logoutMsg, [
-      { text: tr.cancel, style: 'cancel' },
-      {
-        text: tr.logout,
-        style: 'destructive',
-        onPress: () => {
-          supabase.auth.signOut().catch(() => {});
-          progress.setValue(0);
-          setDrawerOpen(false);
-          setActiveId(null);
-          setFile(null);
-          setInput('');
-        },
+    setConfirmDlg({
+      title: tr.logoutQ,
+      message: tr.logoutMsg,
+      confirmText: tr.logout,
+      cancelText: tr.cancel,
+      danger: true,
+      icon: 'log-out-outline',
+      onConfirm: () => {
+        supabase.auth.signOut().catch(() => {});
+        progress.setValue(0);
+        setDrawerOpen(false);
+        setActiveId(null);
+        setFile(null);
+        setInput('');
       },
-    ]);
+    });
   };
 
   const attach = (picked) => {
@@ -1545,7 +1560,14 @@ function Main() {
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <View style={s.empty}>
-              <Image source={require('./assets/dux-icon.png')} style={s.logo} />
+              <View style={{ position: 'relative' }}>
+                <Image source={require('./assets/dux-icon.png')} style={s.logo} />
+                {winter && (
+                  <View style={{ position: 'absolute', top: -6, right: -6, width: 28, height: 28, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="snow" size={16} color={C.accent} />
+                  </View>
+                )}
+              </View>
               <Text style={s.hello}>{tr.hello}, {profile ? profile.name : ''}</Text>
               <Text style={s.hint}>{tr.helloHint}</Text>
               <View style={s.chips}>
@@ -1684,6 +1706,7 @@ function Main() {
   return (
     <SafeAreaView style={s.screen}>
       <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
+      {winter && <WinterOverlay theme={theme} />}
       {body}
 
       {drawerOpen && (
@@ -2421,6 +2444,28 @@ function Main() {
               </View>
 
               <View style={s.card}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                      <Ionicons name="snow-outline" size={20} color={C.accent} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: C.text, fontSize: 15, fontWeight: '600' }}>{tr.winterTitle || 'Қысқы атмосфера'}</Text>
+                      <Text style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{tr.winterHint || 'Жұмсақ қар және жоғарғы нәзік жарық'}</Text>
+                    </View>
+                  </View>
+                  <TouchableOpacity
+                    style={[s.langBtn, { flex: 0, paddingHorizontal: 14 }, winter && s.langBtnOn]}
+                    onPress={toggleWinter}
+                  >
+                    <Text style={[s.langText, winter && s.langTextOn]}>
+                      {winter ? (tr.winterOn || 'Қосулы') : (tr.winterOff || 'Өшірулі')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={s.card}>
                 <Text style={s.cardTitle}>{tr.modelTitle}</Text>
                 <View style={s.langRow}>
                   {MODEL_IDS.map((id) => (
@@ -2512,9 +2557,45 @@ function Main() {
                 <Text style={s.ghostText}>{tr.logoutBtn}</Text>
               </TouchableOpacity>
             </ScrollView>
+            {settings && (
+      <ConfirmModal
+        visible={!!confirmDlg}
+        title={confirmDlg ? confirmDlg.title : ''}
+        message={confirmDlg ? confirmDlg.message : ''}
+        confirmText={confirmDlg ? confirmDlg.confirmText : 'OK'}
+        cancelText={confirmDlg ? confirmDlg.cancelText : ''}
+        danger={!!(confirmDlg && confirmDlg.danger)}
+        icon={confirmDlg ? confirmDlg.icon : null}
+        C={C}
+        onCancel={() => setConfirmDlg(null)}
+        onConfirm={() => {
+          const fn = confirmDlg && confirmDlg.onConfirm;
+          setConfirmDlg(null);
+          if (fn) fn();
+        }}
+      />
+            )}
           </SafeAreaView>
         </SafeAreaProvider>
       </Modal>
+      {!settings && (
+      <ConfirmModal
+        visible={!!confirmDlg}
+        title={confirmDlg ? confirmDlg.title : ''}
+        message={confirmDlg ? confirmDlg.message : ''}
+        confirmText={confirmDlg ? confirmDlg.confirmText : 'OK'}
+        cancelText={confirmDlg ? confirmDlg.cancelText : ''}
+        danger={!!(confirmDlg && confirmDlg.danger)}
+        icon={confirmDlg ? confirmDlg.icon : null}
+        C={C}
+        onCancel={() => setConfirmDlg(null)}
+        onConfirm={() => {
+          const fn = confirmDlg && confirmDlg.onConfirm;
+          setConfirmDlg(null);
+          if (fn) fn();
+        }}
+      />
+      )}
     </SafeAreaView>
   );
 }

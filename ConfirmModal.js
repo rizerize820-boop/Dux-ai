@@ -1,5 +1,6 @@
 import React from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 export default function ConfirmModal({
   visible,
@@ -8,26 +9,70 @@ export default function ConfirmModal({
   confirmText = 'Растау',
   cancelText = 'Бас тарту',
   danger = false,
+  icon = null,
+  C,
   onConfirm,
   onCancel,
 }) {
+  const palette = C || {
+    surface: '#0D1626',
+    surface2: '#15243E',
+    border: 'rgba(125, 211, 252, 0.16)',
+    text: '#F1F5F9',
+    muted: '#94A3B8',
+    accent: '#38BDF8',
+    accentInk: '#041E30',
+    danger: '#EF4444',
+  };
+
+  const iconName = icon || (danger ? 'trash-outline' : 'information-circle-outline');
+  const iconColor = danger ? palette.danger : palette.accent;
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={s.overlay}>
-        <View style={s.card}>
-          <Text style={s.title}>{title}</Text>
-          {!!message && <Text style={s.msg}>{message}</Text>}
-          <View style={s.row}>
-            <TouchableOpacity style={s.cancel} onPress={onCancel} activeOpacity={0.8}>
-              <Text style={s.cancelTxt}>{cancelText}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[s.ok, danger && s.danger]} onPress={onConfirm} activeOpacity={0.8}>
-              <Text style={s.okTxt}>{confirmText}</Text>
-            </TouchableOpacity>
+    <Modal visible={!!visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable style={s.overlay} onPress={onCancel}>
+        <Pressable
+          style={[
+            s.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+          onPress={() => {}}
+        >
+          <View style={[s.iconWrap, { backgroundColor: palette.surface2 }]}>
+            <Ionicons name={iconName} size={30} color={iconColor} />
           </View>
-        </View>
-      </View>
+          <Text style={[s.title, { color: palette.text }]}>{title}</Text>
+          {!!message && <Text style={[s.msg, { color: palette.muted }]}>{message}</Text>}
+          <View style={s.row}>
+            {!!cancelText && (
+              <TouchableRow
+                style={[s.btn, { backgroundColor: palette.surface2 }]}
+                onPress={onCancel}
+                textStyle={[s.btnText, { color: palette.text }]}
+                label={cancelText}
+              />
+            )}
+            <TouchableRow
+              style={[s.btn, { backgroundColor: danger ? palette.danger : palette.accent }]}
+              onPress={onConfirm}
+              textStyle={[s.btnText, { color: danger ? '#FFFFFF' : palette.accentInk, fontWeight: '700' }]}
+              label={confirmText}
+            />
+          </View>
+        </Pressable>
+      </Pressable>
     </Modal>
+  );
+}
+
+function TouchableRow({ style, textStyle, label, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [style, pressed && { opacity: 0.8 }]}
+    >
+      <Text style={textStyle} numberOfLines={1}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -42,24 +87,50 @@ const s = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 340,
-    backgroundColor: '#0D1626',
-    borderRadius: 22,
+    borderRadius: 26,
     padding: 22,
+    alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(125, 211, 252, 0.16)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.28,
+    shadowRadius: 24,
+    elevation: 12,
   },
-  title: { color: '#F1F5F9', fontSize: 18, fontWeight: '700', marginBottom: 8, textAlign: 'center' },
-  msg: { color: '#94A3B8', fontSize: 14, lineHeight: 20, textAlign: 'center', marginBottom: 22 },
-  row: { flexDirection: 'row', gap: 10 },
-  cancel: {
+  iconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  title: {
+    fontSize: 19,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  msg: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 22,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: 10,
+    alignSelf: 'stretch',
+  },
+  btn: {
     flex: 1,
     paddingVertical: 13,
-    borderRadius: 14,
-    backgroundColor: 'rgba(148, 163, 184, 0.12)',
+    borderRadius: 15,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  cancelTxt: { color: '#CBD5E1', fontWeight: '600', fontSize: 15 },
-  ok: { flex: 1, paddingVertical: 13, borderRadius: 14, backgroundColor: '#38BDF8', alignItems: 'center' },
-  danger: { backgroundColor: '#EF4444' },
-  okTxt: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  btnText: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
 });

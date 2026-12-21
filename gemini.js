@@ -3,8 +3,8 @@ import { CEREBRAS_KEY, GROQ_KEY, MISTRAL_KEY } from './config';
 // Gemini API-мен жұмыс. Тарих: [{ role: 'user' | 'model', text, file?: { name, mimeType, data } }]
 // Квота таусылса (429), келесі модельге автоматты түрде ауысады
 // Тегін тариф — жеңіл модельдер, Premium — ең күшті модельдер
-const FREE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'];
-const PRO_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const FREE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'];
+const PRO_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
 const endpoint = (model) =>
   'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
 
@@ -36,11 +36,11 @@ const getTodayStr = () => {
 };
 
 const SYSTEM = (name, premium) =>
-  'Сен — Dux AI, ақылды көмекші. ' +
+  'Сен — Dux AI, ақылды көмекші. Ешқашан өзіңді Google деп атама. ' +
   'Бүгінгі нақты күн: ' + getTodayStr() + '. ' +
   'ҚАТАҢ ТІЛ ЕРЕЖЕСІ: пайдаланушы қай тілде жазса, сол тілде 100% таза жауап бер (тілдерді араластырма). ' +
   'Егер «аудар / перевод / translate» сұраса, тек сұралған тілге дәл аудармасын ғана бер, артық түсініктеме қоспа. ' +
-  'ЖАУАП ҰЗЫНДЫҒЫ: әдепкі бойынша қысқа, нақты, сусыз жауап бер (2–5 сөйлем немесе қысқа тізім). ' +
+  'ЖАУАП ҰЗЫНДЫҒЫ: әдепкі бойынша қысқа, нақты, сусыз жауап бер (2–4 сөйлем немесе қысқа тізім). ' +
   'Тек пайдаланушы «толығырақ / подробно / егжей-тегжейлі» деп сұрағанда ғана терең жаз. ' +
   'Код жазғанда әрқашан тілі көрсетілген ``` блогын қолдан. ' +
   (name ? 'Пайдаланушының аты: ' + name + '.' : '');
@@ -66,7 +66,7 @@ async function askGoogle(apiKey, messages, userName, premium) {
   const basePayload = {
     systemInstruction: { parts: [{ text: SYSTEM(userName, premium) }] },
     contents: toContents(messages),
-    generationConfig: { maxOutputTokens: premium ? 8192 : 1024 },
+    generationConfig: { maxOutputTokens: 1024 },
   };
   const bodyWithSearch = JSON.stringify({
     ...basePayload,
@@ -76,20 +76,23 @@ async function askGoogle(apiKey, messages, userName, premium) {
   let json = {};
   let lastError = e('unknown');
   for (const model of premium ? PRO_MODELS : FREE_MODELS) {
-    let res = await fetch(endpoint(model), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: bodyWithSearch,
-    });
-    json = await res.json().catch(() => ({}));
-    if (!res.ok && (res.status === 400 || res.status === 403 || res.status === 429)) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+    let res;
+    try {
       res = await fetch(endpoint(model), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: bodyPlain,
+        signal: ctrl ? ctrl.signal : undefined,
       });
-      json = await res.json().catch(() => ({}));
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      lastError = err && err.name === 'AbortError' ? 'Timeout (12s)' : String((err && err.message) || err);
+      continue;
     }
+    if (timer) clearTimeout(timer);
+    json = await res.json().catch(() => ({}));
     if (res.ok) break;
     lastError = (json.error && json.error.message) || e('server') + res.status;
     if (res.status !== 429 && res.status !== 404 && res.status !== 503) throw new Error(lastError);
