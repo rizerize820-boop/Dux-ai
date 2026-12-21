@@ -87,7 +87,7 @@ async function askGoogle(apiKey, messages, userName, premium) {
       body: bodyWithSearch,
     });
     json = await res.json().catch(() => ({}));
-    if (!res.ok && (res.status === 400 || res.status === 403)) {
+    if (!res.ok && (res.status === 400 || res.status === 403 || res.status === 429)) {
       res = await fetch(endpoint(model), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
