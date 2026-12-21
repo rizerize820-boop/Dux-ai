@@ -63,8 +63,8 @@ const LANG = 'lang_v1';
 const THEME_KEY = 'theme_v1';
 const MODEL_KEY = 'model_v1';
 const OLD_HISTORY = 'chat_history';
-const FREE_DAILY = 50;
-const PREMIUM_DAILY = 500;
+const FREE_DAILY = 999999;
+const PREMIUM_DAILY = 999999;
 
 const MAX_BASE64 = 17 * 1024 * 1024;
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
@@ -73,36 +73,38 @@ const DRAWER_W = Math.min(330, Dimensions.get('window').width * 0.84);
 // Екі тақырып: қараңғы және ашық
 const THEMES = {
   dark: {
-    bg: '#080D18',
-    surface: '#101929',
-    surface2: '#182540',
-    border: '#22314F',
-    text: '#EEF3FC',
-    muted: '#8D9CB8',
-    accent: '#2FC4E0',
-    accentInk: '#04222B',
+    bg: '#070E1A',
+    surface: '#0E182B',
+    surface2: '#15243E',
+    border: '#213557',
+    text: '#F0F6FF',
+    muted: '#8EA2C2',
+    accent: '#38BDF8',
+    accentInk: '#041E30',
     gold: '#F2C14E',
     goldInk: '#2B2005',
+    devBlue: '#2563EB',
     danger: '#FF6B6B',
-    codeBg: '#070B14',
-    codeInk: '#CFE3F5',
-    inlineInk: '#F2C14E',
+    codeBg: '#050A14',
+    codeInk: '#D3E7FF',
+    inlineInk: '#7DD3FC',
   },
   light: {
-    bg: '#F3F6FB',
+    bg: '#F2F6FC',
     surface: '#FFFFFF',
-    surface2: '#E8EEF7',
-    border: '#D8E0EC',
-    text: '#0E1726',
-    muted: '#5D6D88',
-    accent: '#0E9FBC',
+    surface2: '#E6EEF8',
+    border: '#CFDCED',
+    text: '#0C1628',
+    muted: '#586A87',
+    accent: '#0284C7',
     accentInk: '#FFFFFF',
-    gold: '#F2C14E',
-    goldInk: '#2B2005',
+    gold: '#D99B00',
+    goldInk: '#FFFFFF',
+    devBlue: '#2563EB',
     danger: '#E5484D',
-    codeBg: '#EEF2F8',
-    codeInk: '#1F3550',
-    inlineInk: '#8A5A00',
+    codeBg: '#ECF2F9',
+    codeInk: '#1B3352',
+    inlineInk: '#0369A1',
   },
 };
 
@@ -157,7 +159,7 @@ const STR = {
     notConfigured: 'Supabase бапталмаған: config.js ішіне SUPABASE_URL және SUPABASE_ANON_KEY қойыңыз',
     name: 'Атыңыз', password: 'Құпиясөз (кемінде 6 таңба)', signUpBtn: 'Тіркелу', signInBtn: 'Кіру',
     haveAcc: 'Аккаунт бар ма? Кіру', noAcc: 'Аккаунт жоқ па? Тіркелу',
-    hello: 'Сәлем', helloHint: 'Сұрақ қойыңыз немесе фото, видео, файл жіберіңіз',
+    hello: 'Сәлем', helloHint: 'Жаңа жылыңмен! ❄️ Сұрақ қойыңыз немесе фото, видео, файл жіберіңіз',
     preparing: 'Файл дайындалуда...', msgPh: 'Хабарлама жазыңыз...',
     recent: 'Соңғы чаттар', noChats: 'Әзірше чат жоқ',
     camera: 'Фото түсіру', videoOpt: 'Видео жазу', gallery: 'Галерея (фото, видео)', fileOpt: 'Файл (PDF, TXT)', micPerm: 'Микрофонға рұқсат керек', micRec: 'Жазылуда… тоқтату үшін басыңыз', micWork: 'Дауыс мәтінге айналуда…', micFail: 'Дауысты тану мүмкін болмады',
@@ -1724,13 +1726,13 @@ function Main() {
 
             {dev && (
               <TouchableOpacity
-                style={[s.codeNav, { marginTop: 8, borderColor: C.gold }]}
+                style={[s.codeNav, { marginTop: 8, borderColor: '#3B82F6' }]}
                 onPress={() => {
                   closeDrawer();
                   setTimeout(() => setAdminOpen(true), 250);
                 }}
               >
-                <Ionicons name="shield-checkmark-outline" size={20} color={C.gold} />
+                <Ionicons name="shield-checkmark-outline" size={20} color="#3B82F6" />
                 <Text style={s.codeNavText}>{tr.admTitle}</Text>
               </TouchableOpacity>
             )}
@@ -1784,7 +1786,7 @@ function Main() {
                 {dev && <Text style={s.devTag}>DEV </Text>}
                 {profile ? profile.name : ''}
               </Text>
-              <Text style={[s.badge, premium && s.badgePro]}>{dev ? 'DEV' : premium ? 'PRO' : left + '/' + limit}</Text>
+              <Text style={[s.badge, dev ? s.badgeDev : premium && s.badgePro]}>{dev ? 'DEV' : premium ? 'PRO' : limit >= 99999 ? '∞' : left + '/' + limit}</Text>
               <TouchableOpacity
                 onPress={() => {
                   closeDrawer();
@@ -2179,15 +2181,15 @@ function Main() {
                     {dev && <Text style={s.devTag}>DEV </Text>}
                     {profile ? profile.name : ''}
                   </Text>
-                  <Text style={[s.badge, premium && s.badgePro]}>{dev ? 'DEVELOPER' : premium ? 'PREMIUM' : 'FREE'}</Text>
+                  <Text style={[s.badge, dev ? s.badgeDev : premium && s.badgePro]}>{dev ? 'DEVELOPER' : premium ? 'PREMIUM' : 'FREE'}</Text>
                 </View>
               </View>
 
               <View style={s.card}>
                 <Text style={s.cardTitle}>{tr.usageToday}</Text>
-                <Text style={s.usageNum}>{dev ? used + ' / ∞' : used + ' / ' + limit}</Text>
+                <Text style={s.usageNum}>{dev || limit >= 99999 ? used + ' / ∞' : used + ' / ' + limit}</Text>
                 <View style={s.bar2}>
-                  <View style={[s.bar2Fill, { width: dev ? '100%' : Math.min(100, (used / limit) * 100) + '%', backgroundColor: !dev && used / limit > 0.9 ? C.danger : premium ? C.gold : C.accent }]} />
+                  <View style={[s.bar2Fill, { width: dev || limit >= 99999 ? '100%' : Math.min(100, (used / limit) * 100) + '%', backgroundColor: !dev && used / limit > 0.9 ? C.danger : premium ? C.gold : C.accent }]} />
                 </View>
                 <Text style={s.cardHint}>{tr.resetNote}</Text>
               </View>
@@ -2434,7 +2436,7 @@ const makeStyles = (C) => StyleSheet.create({
   nMark: { color: '#E5197D', fontSize: 13, fontWeight: '600' },
   tlRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tlChip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: C.surface2 },
-  devTag: { color: C.goldInk, backgroundColor: C.gold, fontSize: 11, fontWeight: '800', overflow: 'hidden' },
+  devTag: { color: '#FFFFFF', backgroundColor: '#2563EB', fontSize: 11, fontWeight: '800', overflow: 'hidden', borderRadius: 5, paddingHorizontal: 5 },
 
   empty: { alignItems: 'flex-start', paddingTop: 36, gap: 10, paddingHorizontal: 4 },
   logo: { width: 60, height: 60, borderRadius: 18, marginBottom: 14 },
@@ -2508,6 +2510,7 @@ const makeStyles = (C) => StyleSheet.create({
   profileName: { flex: 1, color: C.text, fontSize: 16 },
   badge: { color: C.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.3, backgroundColor: C.surface2, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, overflow: 'hidden' },
   badgePro: { color: C.goldInk, backgroundColor: C.gold },
+  badgeDev: { color: '#FFFFFF', backgroundColor: '#2563EB' },
 
   setList: { padding: 16, gap: 14 },
   card: { backgroundColor: C.surface, borderRadius: 20, borderWidth: 1, borderColor: C.border, padding: 16, gap: 8 },

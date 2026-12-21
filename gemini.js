@@ -3,8 +3,8 @@ import { CEREBRAS_KEY, GROQ_KEY, MISTRAL_KEY } from './config';
 // Gemini API-мен жұмыс. Тарих: [{ role: 'user' | 'model', text, file?: { name, mimeType, data } }]
 // Квота таусылса (429), келесі модельге автоматты түрде ауысады
 // Тегін тариф — жеңіл модельдер, Premium — ең күшті модельдер
-const FREE_MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
-const PRO_MODELS = ['gemini-3.7-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'];
+const FREE_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite'];
+const PRO_MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 const endpoint = (model) =>
   'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent';
 
@@ -22,7 +22,7 @@ const e = (k) => (E[LANG] || E.kk)[k];
 
 // OpenAI үйлесімді сервистер (мәтін мен код үшін). Модель аты өзгерсе, осы жерде түзетіңіз
 const PROVIDERS = [
-  { name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', key: MISTRAL_KEY, models: ['mistral-small-latest', 'mistral-large-latest', 'open-mistral-nemo', 'ministral-8b-latest'] },
+  { name: 'Mistral', url: 'https://api.mistral.ai/v1/chat/completions', key: MISTRAL_KEY, models: ['open-mistral-nemo', 'ministral-8b-latest', 'mistral-small-latest', 'mistral-large-latest'] },
   { name: 'Cerebras', url: 'https://api.cerebras.ai/v1/chat/completions', key: CEREBRAS_KEY, models: ['gpt-oss-120b', 'llama3.1-8b'] },
   { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'] },
 ];
@@ -87,7 +87,7 @@ async function askGoogle(apiKey, messages, userName, premium) {
       body: bodyWithSearch,
     });
     json = await res.json().catch(() => ({}));
-    if (!res.ok && res.status === 400) {
+    if (!res.ok && (res.status === 400 || res.status === 403)) {
       res = await fetch(endpoint(model), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -139,7 +139,7 @@ async function askCompat(p, messages, userName, premium) {
     }
     lastError = p.name + ' ' + res.status + ': ' + String((json.error && json.error.message) || json.message || json.detail || '').slice(0, 160);
     // 401/403 — кілт қате: келесі сервиске; қалған қателер (404, 413, 429, 5xx) — келесі модельді көреміз
-    if (res.status === 401 || res.status === 403) break;
+    if (res.status === 401 || (res.status === 403 && !/model|tier|subscription|available/i.test(lastError))) break;
   }
   throw new Error(lastError);
 }
