@@ -50,21 +50,21 @@ function Flake({ x, size, opacity, duration, delay, drift, color }) {
   );
 }
 
-function TwinkleDot({ left, top, size, color, delay, duration }) {
-  const pulse = useRef(new Animated.Value(0.28)).current;
+function GarlandBulb({ left, color, delay, duration, size }) {
+  const pulse = useRef(new Animated.Value(0.45)).current;
 
   useEffect(() => {
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
         Animated.timing(pulse, {
-          toValue: 0.95,
+          toValue: 1,
           duration,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
         Animated.timing(pulse, {
-          toValue: 0.22,
+          toValue: 0.35,
           duration,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
@@ -78,13 +78,15 @@ function TwinkleDot({ left, top, size, color, delay, duration }) {
   return (
     <Animated.View
       style={[
-        s.lightDot,
+        s.bulb,
         {
           left,
-          top,
           width: size,
-          height: size,
-          borderRadius: size / 2,
+          height: size * 0.72,
+          borderBottomLeftRadius: size,
+          borderBottomRightRadius: size,
+          borderTopLeftRadius: size * 0.3,
+          borderTopRightRadius: size * 0.3,
           backgroundColor: color,
           opacity: pulse,
           shadowColor: color,
@@ -94,7 +96,7 @@ function TwinkleDot({ left, top, size, color, delay, duration }) {
   );
 }
 
-export default function WinterOverlay({ theme = 'dark', count = 18 }) {
+export default function WinterOverlay({ theme = 'dark', count = 22 }) {
   const isDark = theme === 'dark';
 
   const flakes = useMemo(() => {
@@ -103,56 +105,58 @@ export default function WinterOverlay({ theme = 'dark', count = 18 }) {
       return {
         id: i,
         x: Math.random() * W,
-        size: far ? 2 + Math.random() * 1.8 : 3.8 + Math.random() * 2.2,
+        size: far ? 2 + Math.random() * 1.8 : 3.6 + Math.random() * 2.2,
         opacity: isDark
-          ? far ? 0.14 + Math.random() * 0.16 : 0.30 + Math.random() * 0.24
-          : far ? 0.24 + Math.random() * 0.16 : 0.42 + Math.random() * 0.22,
-        duration: far ? 11500 + Math.random() * 7000 : 8000 + Math.random() * 4500,
+          ? far ? 0.16 + Math.random() * 0.16 : 0.34 + Math.random() * 0.28
+          : far ? 0.24 + Math.random() * 0.16 : 0.44 + Math.random() * 0.22,
+        duration: far ? 11000 + Math.random() * 6500 : 7500 + Math.random() * 4500,
         delay: Math.random() * 5500,
         drift: (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 20),
       };
     });
   }, [count, isDark]);
 
-  // Жоғарғы панельдегі нәзік көк-ақ қысқы жарық нүктелері
-  const lights = useMemo(() => {
-    const n = 9;
-    return Array.from({ length: n }).map((_, i) => {
-      const t = i / (n - 1);
-      const arch = Math.sin(t * Math.PI) * 14;
-      return {
-        id: i,
-        left: 18 + t * (W - 36),
-        top: 6 + arch,
-        size: i % 2 === 0 ? 4.5 : 3.5,
-        color: isDark
-          ? (i % 3 === 0 ? '#E0F2FE' : i % 3 === 1 ? '#7DD3FC' : '#A5B4FC')
-          : (i % 2 === 0 ? '#38BDF8' : '#7DD3FC'),
-        delay: i * 260,
-        duration: 1900 + (i % 3) * 450,
-      };
-    });
+  // Мерекелік жоғарғы гирлянда (нәзік, тыныс алатын анимациямен)
+  const bulbs = useMemo(() => {
+    const n = 15;
+    const darkColors = ['#38BDF8', '#FBBF24', '#FB7185', '#A5F3FC'];
+    const lightColors = ['#0284C7', '#F59E0B', '#F43F5E', '#38BDF8'];
+    const palette = isDark ? darkColors : lightColors;
+    const step = W / n;
+    return Array.from({ length: n }).map((_, i) => ({
+      id: i,
+      left: i * step + step * 0.25,
+      size: i % 2 === 0 ? 11 : 9,
+      color: palette[i % palette.length],
+      delay: (i % 4) * 280,
+      duration: 1500 + (i % 3) * 400,
+    }));
   }, [isDark]);
 
   const flakeColor = isDark ? '#E0F2FE' : '#7DD3FC';
 
   return (
     <View style={s.root} pointerEvents="none">
+      {/* Жұмсақ қысқы мерекелік сәуле (қызыл-көк / aurora glow) */}
       <View
         style={[
-          s.auroraTop,
-          { backgroundColor: isDark ? 'rgba(56, 189, 248, 0.11)' : 'rgba(56, 189, 248, 0.08)' },
+          s.glowCenter,
+          { backgroundColor: isDark ? 'rgba(225, 29, 72, 0.10)' : 'rgba(56, 189, 248, 0.09)' },
         ]}
       />
       <View
         style={[
-          s.auroraAccent,
-          { backgroundColor: isDark ? 'rgba(129, 140, 248, 0.09)' : 'rgba(147, 197, 253, 0.10)' },
+          s.glowSide,
+          { backgroundColor: isDark ? 'rgba(56, 189, 248, 0.11)' : 'rgba(147, 197, 253, 0.10)' },
         ]}
       />
-      {lights.map((l) => (
-        <TwinkleDot key={l.id} {...l} />
-      ))}
+      {/* Жоғарғы гирлянда */}
+      <View style={s.garlandRow}>
+        {bulbs.map((b) => (
+          <GarlandBulb key={b.id} {...b} />
+        ))}
+      </View>
+      {/* 2 қабатты баяу қар */}
       {flakes.map((f) => (
         <Flake key={f.id} {...f} color={flakeColor} />
       ))}
@@ -162,28 +166,36 @@ export default function WinterOverlay({ theme = 'dark', count = 18 }) {
 
 const s = StyleSheet.create({
   root: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', zIndex: 10 },
-  auroraTop: {
+  glowCenter: {
     position: 'absolute',
-    top: -135,
-    left: -W * 0.22,
-    width: W * 1.44,
-    height: 230,
+    top: -130,
+    left: W * 0.05,
+    width: W * 0.9,
+    height: 240,
     borderRadius: 999,
   },
-  auroraAccent: {
+  glowSide: {
     position: 'absolute',
-    top: -95,
-    right: -W * 0.28,
-    width: W * 0.92,
-    height: 175,
+    top: -110,
+    right: -W * 0.25,
+    width: W * 0.95,
+    height: 210,
     borderRadius: 999,
   },
-  lightDot: {
+  garlandRow: {
     position: 'absolute',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 6,
-    elevation: 2,
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 16,
+  },
+  bulb: {
+    position: 'absolute',
+    top: 0,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.85,
+    shadowRadius: 8,
+    elevation: 4,
   },
   flake: {
     position: 'absolute',
