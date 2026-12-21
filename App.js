@@ -183,7 +183,7 @@ const STR = {
     genTitle: 'Жауап дайындалуда', genTime: 'Өткен уақыт',
     admTitle: 'Админ панель',
     notifDoneTitle: 'Жауап дайын',
-    tlTitle: 'Аудармашы', tlAsk: 'Аудару керек мәтінді жазыңыз', tlRun: 'Аудару', tlTo: 'Қай тілге', tlResult: 'Аударма',
+    nyTitle: 'Жаңа жылдық оқиға', tlTitle: 'Аудармашы', tlAsk: 'Аудару керек мәтінді жазыңыз', tlRun: 'Аудару', tlTo: 'Қай тілге', tlResult: 'Аударма',
   },
   ru: {
     suggestions: [
@@ -236,7 +236,7 @@ const STR = {
     genTitle: 'Генерирую ответ', genTime: 'Прошло',
     admTitle: 'Админ-панель',
     notifDoneTitle: 'Ответ готов',
-    tlTitle: 'Переводчик', tlAsk: 'Введите текст для перевода', tlRun: 'Перевести', tlTo: 'На какой язык', tlResult: 'Перевод',
+    nyTitle: 'Новогоднее событие', tlTitle: 'Переводчик', tlAsk: 'Введите текст для перевода', tlRun: 'Перевести', tlTo: 'На какой язык', tlResult: 'Перевод',
   },
   en: {
     suggestions: [
@@ -289,7 +289,7 @@ const STR = {
     genTitle: 'Generating response', genTime: 'Elapsed',
     admTitle: 'Admin panel',
     notifDoneTitle: 'AI response ready',
-    tlTitle: 'Translator', tlAsk: 'Enter the text to translate', tlRun: 'Translate', tlTo: 'Translate to', tlResult: 'Translation',
+    nyTitle: 'New Year Event', tlTitle: 'Translator', tlAsk: 'Enter the text to translate', tlRun: 'Translate', tlTo: 'Translate to', tlResult: 'Translation',
   },
 };
 
@@ -610,6 +610,21 @@ function Main() {
   const [adminOpen, setAdminOpen] = useState(false);
   // Аудармашы беті
   const [tlOpen, setTlOpen] = useState(false);
+  // Жаңа жылдық оқиға (сыйлықтар мен 2027 санауыш)
+  const [nyOpen, setNyOpen] = useState(false);
+  const [nyClaimed, setNyClaimed] = useState({});
+  useEffect(() => {
+    AsyncStorage.getItem('ny_event_2027_v1').then((raw) => {
+      if (raw) { try { setNyClaimed(JSON.parse(raw) || {}); } catch (e) {} }
+    }).catch(() => {});
+  }, []);
+  const claimNyGift = (id, msg) => {
+    const next = { ...nyClaimed, [id]: true };
+    setNyClaimed(next);
+    AsyncStorage.setItem('ny_event_2027_v1', JSON.stringify(next)).catch(() => {});
+    Alert.alert(tr.nyTitle || 'Жаңа жылдық оқиға', msg);
+  };
+  const nyDaysLeft = Math.max(0, Math.ceil((new Date('2027-01-01T00:00:00+05:00').getTime() - Date.now()) / 86400000));
   const [tlText, setTlText] = useState('');
   const [tlTarget, setTlTarget] = useState('en');
   const [tlResult, setTlResult] = useState('');
@@ -1724,6 +1739,17 @@ function Main() {
               <Text style={s.codeNavText}>{tr.tlTitle}</Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[s.codeNav, { marginTop: 8, borderColor: C.gold, backgroundColor: 'rgba(242,193,78,0.08)' }]}
+              onPress={() => {
+                closeDrawer();
+                setTimeout(() => setNyOpen(true), 250);
+              }}
+            >
+              <Ionicons name="gift-outline" size={20} color={C.gold} />
+              <Text style={[s.codeNavText, { color: C.gold, fontWeight: '700' }]}>{tr.nyTitle || 'Жаңа жылдық оқиға'}</Text>
+            </TouchableOpacity>
+
             {dev && (
               <TouchableOpacity
                 style={[s.codeNav, { marginTop: 8, borderColor: '#3B82F6' }]}
@@ -1863,6 +1889,131 @@ function Main() {
             </View>
           </Pressable>
         </Pressable>
+      </Modal>
+
+      <Modal visible={nyOpen} animationType="slide" onRequestClose={() => setNyOpen(false)}>
+        <SafeAreaProvider>
+          <SafeAreaView style={s.screen}>
+            <View style={s.header}>
+              <TouchableOpacity style={s.iconBtn} onPress={() => setNyOpen(false)}>
+                <Ionicons name="close" size={24} color={C.text} />
+              </TouchableOpacity>
+              <Text style={[s.brand, { color: C.gold }]}>{tr.nyTitle || 'Жаңа жылдық оқиға'}</Text>
+              <View style={{ width: 40 }} />
+            </View>
+            <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+              <View style={[s.card, { borderColor: C.gold, borderWidth: 1 }]}>
+                <Text style={{ color: C.gold, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 }}>
+                  {lang === 'ru' ? 'НОВОЕ СОБЫТИЕ · 2027' : lang === 'en' ? 'WINTER EVENT · 2027' : 'ҚЫСҚЫ ОҚИҒА · 2027'}
+                </Text>
+                <Text style={{ color: C.text, fontSize: 22, fontWeight: '800', marginTop: 4 }}>
+                  {nyDaysLeft > 0
+                    ? (lang === 'ru' ? 'До Нового года: ' + nyDaysLeft + ' дн.' : lang === 'en' ? nyDaysLeft + ' days until 2027' : 'Жаңа жылға: ' + nyDaysLeft + ' күн')
+                    : (lang === 'ru' ? 'С Новым 2027 годом!' : lang === 'en' ? 'Happy New Year 2027!' : 'Жаңа 2027 жылыңмен!')}
+                </Text>
+                <Text style={{ color: C.muted, fontSize: 13.5, marginTop: 4, lineHeight: 19 }}>
+                  {lang === 'ru'
+                    ? 'Открывайте новогодние подарки и запускайте праздничные инструменты Dux AI.'
+                    : lang === 'en'
+                    ? 'Open your holiday gifts and try festive Dux AI tools.'
+                    : 'Жаңа жылдық сыйлықтарды ашып, мерекелік Dux AI мүмкіндіктерін қолдан.'}
+                </Text>
+              </View>
+
+              {[
+                {
+                  id: 'gift_wish',
+                  icon: 'gift-outline',
+                  color: C.gold,
+                  title: lang === 'ru' ? 'Подарок 1: Тёплое поздравление' : lang === 'en' ? 'Gift 1: Holiday Wish' : 'Сыйлық 1: Жаңа жылдық тілек',
+                  desc: lang === 'ru' ? 'Готовый текст поздравления на 2027 год' : lang === 'en' ? 'Ready-to-send 2027 greeting' : '2027 жылға әдемі құттықтау мәтіні',
+                  reward: lang === 'ru' ? 'Открыто! Промо-код события: DUX2027' : lang === 'en' ? 'Claimed! Event code: DUX2027' : 'Ашылды! Оқиға коды: DUX2027',
+                  prompt: lang === 'ru' ? 'Напиши красивое тёплое поздравление с Новым 2027 годом' : lang === 'en' ? 'Write a warm New Year 2027 wish' : '2027 жылға әдемі, жылы қазақша жаңа жылдық тілек жазып бер',
+                },
+                {
+                  id: 'gift_goals',
+                  icon: 'trophy-outline',
+                  color: C.accent,
+                  title: lang === 'ru' ? 'Подарок 2: План на 2027 год' : lang === 'en' ? 'Gift 2: 2027 Goals Plan' : 'Сыйлық 2: 2027 мақсаттар жоспары',
+                  desc: lang === 'ru' ? '5 реальных целей и пошаговый план' : lang === 'en' ? '5 practical goals with steps' : '5 нақты мақсат және қадам-қадам жоспар',
+                  reward: lang === 'ru' ? 'Открыто! Теперь можно нажать «Запустить».' : lang === 'en' ? 'Unlocked! Tap Run to start.' : 'Ашылды! «Іске қосу» батырмасын басуға болады.',
+                  prompt: lang === 'ru' ? 'Помоги составить 5 крутых и реальных целей на 2027 год по шагам' : lang === 'en' ? 'Help me create 5 realistic goals for 2027 step by step' : '2027 жылға 5 нақты әрі пайдалы мақсат пен жоспар құрып бер',
+                },
+                {
+                  id: 'gift_card',
+                  icon: 'image-outline',
+                  color: '#34D399',
+                  title: lang === 'ru' ? 'Подарок 3: Новогодняя открытка' : lang === 'en' ? 'Gift 3: Holiday Postcard' : 'Сыйлық 3: Жаңа жылдық ашықхат',
+                  desc: lang === 'ru' ? 'Открывает генератор фото с праздничной идеей' : lang === 'en' ? 'Opens image generator with a festive prompt' : 'Сурет генераторын мерекелік идеямен ашады',
+                  reward: lang === 'ru' ? 'Открыто! Нажми «Создать открытку».' : lang === 'en' ? 'Unlocked! Tap to create your card.' : 'Ашылды! «Ашықхат жасау» батырмасын бас.',
+                  openImg: true,
+                  imgPrompt: 'Cozy winter night New Year 2027 postcard, glowing Christmas tree, soft snow, warm gold lights, modern clean illustration',
+                },
+                {
+                  id: 'gift_stats',
+                  icon: 'sparkles-outline',
+                  color: '#60A5FA',
+                  title: lang === 'ru' ? 'Подарок 4: Итоги 2026 года' : lang === 'en' ? 'Gift 4: 2026 Recap' : 'Сыйлық 4: 2026 қорытындысы',
+                  desc: lang === 'ru' ? 'Всего чатов: ' + chats.length + ' · Вопросов сегодня: ' + used : lang === 'en' ? 'Total chats: ' + chats.length + ' · Used today: ' + used : 'Барлық чат: ' + chats.length + ' · Бүгінгі сұрақ: ' + used,
+                  reward: lang === 'ru' ? 'Спасибо, что пользуетесь Dux AI в 2026 году!' : lang === 'en' ? 'Thanks for using Dux AI in 2026!' : '2026 жылы Dux AI-ды қолданғаныңа рақмет!',
+                },
+              ].map((g) => {
+                const got = !!nyClaimed[g.id];
+                return (
+                  <View key={g.id} style={[s.card, { borderWidth: 1, borderColor: got ? g.color : C.border, gap: 8 }]}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <Ionicons name={g.icon} size={24} color={g.color} />
+                      <View style={{ flex: 1 }}>
+                        <Text style={{ color: C.text, fontSize: 15.5, fontWeight: '700' }}>{g.title}</Text>
+                        <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }}>{g.desc}</Text>
+                      </View>
+                      <Text style={{ color: got ? g.color : C.muted, fontSize: 11.5, fontWeight: '700' }}>
+                        {got ? (lang === 'ru' ? 'ОТКРЫТО' : lang === 'en' ? 'OPEN' : 'АШЫҚ') : (lang === 'ru' ? 'ЗАКРЫТО' : lang === 'en' ? 'GIFT' : 'СЫЙЛЫҚ')}
+                      </Text>
+                    </View>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {!got ? (
+                        <TouchableOpacity
+                          style={{ flex: 1, backgroundColor: C.gold, paddingVertical: 10, borderRadius: 12, alignItems: 'center' }}
+                          onPress={() => claimNyGift(g.id, g.reward)}
+                        >
+                          <Text style={{ color: '#241900', fontWeight: '700', fontSize: 13.5 }}>
+                            {lang === 'ru' ? 'Открыть подарок' : lang === 'en' ? 'Open gift' : 'Сыйлықты ашу'}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : g.openImg ? (
+                        <TouchableOpacity
+                          style={{ flex: 1, backgroundColor: C.accent, paddingVertical: 10, borderRadius: 12, alignItems: 'center' }}
+                          onPress={() => {
+                            setNyOpen(false);
+                            setImgPrompt(g.imgPrompt);
+                            setTimeout(() => setImgOpen(true), 220);
+                          }}
+                        >
+                          <Text style={{ color: C.accentInk, fontWeight: '700', fontSize: 13.5 }}>
+                            {lang === 'ru' ? 'Создать открытку' : lang === 'en' ? 'Create card' : 'Ашықхат жасау'}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : g.prompt ? (
+                        <TouchableOpacity
+                          style={{ flex: 1, backgroundColor: C.accent, paddingVertical: 10, borderRadius: 12, alignItems: 'center' }}
+                          onPress={() => {
+                            setNyOpen(false);
+                            setInput(g.prompt);
+                          }}
+                        >
+                          <Text style={{ color: C.accentInk, fontWeight: '700', fontSize: 13.5 }}>
+                            {lang === 'ru' ? 'Запустить в чате' : lang === 'en' ? 'Run in chat' : 'Чатта іске қосу'}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  </View>
+                );
+              })}
+            </ScrollView>
+          </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
 
       <Modal visible={tlOpen} animationType="slide" onRequestClose={() => setTlOpen(false)}>
