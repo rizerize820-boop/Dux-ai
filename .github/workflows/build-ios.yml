@@ -27,8 +27,10 @@ jobs:
           npx expo install --fix
           npm dedupe || true
           npx expo-doctor || true
-          echo "EXPO_PUBLIC_MISTRAL_API_KEY=${{ secrets.MISTRAL_API_KEY }}" > .env
-          echo "EXPO_PUBLIC_GROQ_API_KEY=${{ secrets.GROQ_API_KEY }}" >> .env
+          printf "EXPO_PUBLIC_GEMINI_API_KEY=%s\n" "${{ secrets.GEMINI_API_KEY }}" > .env
+          printf "EXPO_PUBLIC_MISTRAL_API_KEY=%s\n" "${{ secrets.MISTRAL_API_KEY }}" >> .env
+          printf "EXPO_PUBLIC_GROQ_API_KEY=%s\n" "${{ secrets.GROQ_API_KEY }}" >> .env
+          printf "EXPO_PUBLIC_CEREBRAS_API_KEY=%s\n" "${{ secrets.CEREBRAS_API_KEY }}" >> .env
 
       - name: Prebuild iOS
         working-directory: app

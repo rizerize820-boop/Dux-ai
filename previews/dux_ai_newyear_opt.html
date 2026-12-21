@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dux AI — Жеңіл Жаңа жылдық дизайн (Optimized)</title>
+<style>
+  :root {
+    --bg: #0A111C;
+    --surface: #121C2B;
+    --surface2: #1A273B;
+    --border: #23334B;
+    --text: #EEF3FC;
+    --muted: #8FA0BA;
+    --accent: #2FC4E0;
+    --accent-ink: #04222B;
+    --gold: #F2C14E;
+    --gold-ink: #2B2005;
+    --pine: #2D9C78;
+    --danger: #FF6B6B;
+    --code-bg: #070C14;
+    --code-ink: #CFE3F5;
+    --snow-color: rgba(255, 255, 255, 0.55);
+  }
+  [data-theme="light"] {
+    --bg: #F5F7FB;
+    --surface: #FFFFFF;
+    --surface2: #E9EFF7;
+    --border: #D5DFEC;
+    --text: #0E1726;
+    --muted: #5B6B85;
+    --accent: #0E9FBC;
+    --accent-ink: #FFFFFF;
+    --gold: #D99B00;
+    --gold-ink: #FFFFFF;
+    --pine: #1E7E5F;
+    --danger: #E5484D;
+    --code-bg: #EDF2F8;
+    --code-ink: #1F3550;
+    --snow-color: rgba(14, 159, 188, 0.28);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #060B12;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 10px;
+    gap: 10px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  .c-btn {
+    background: #141E2E;
+    color: #DCE7F7;
+    border: 1px solid #263650;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .c-btn.active {
+    background: var(--gold);
+    color: #1F1600;
+    border-color: var(--gold);
+    font-weight: 700;
+  }
+
+  /* Phone frame — NO backdrop-filter or heavy shadows */
+  .phone {
+    width: 390px;
+    max-width: 100%;
+    height: 780px;
+    max-height: calc(100vh - 82px);
+    background: var(--bg);
+    border-radius: 38px;
+    border: 7px solid #1C2636;
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Lightweight GPU-only snowfall (14 small dots, zero blur/filter) */
+  .snow-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+  }
+  .snow-layer.off { display: none; }
+  .flake {
+    position: absolute;
+    top: -12px;
+    border-radius: 50%;
+    background: var(--snow-color);
+    will-change: transform;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    to { transform: translateY(810px); }
+  }
+
+  /* Subtle top festive garland line (1px border accent, zero cost) */
+  .festive-line {
+    height: 2px;
+    background: linear-gradient(90deg, var(--pine), var(--gold), var(--accent), var(--gold), var(--pine));
+    z-index: 3;
+    flex-shrink: 0;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    z-index: 3;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 17px;
+  }
+  .icon-btn:active { background: var(--surface2); }
+  .model-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .h-right { display: flex; gap: 6px; align-items: center; }
+  .badge { position: relative; }
+  .badge::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+
+  /* Quick tools row (original items restored) */
+  .tools {
+    display: flex;
+    gap: 7px;
+    padding: 9px 14px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    z-index: 3;
+  }
+  .tools::-webkit-scrollbar { display: none; }
+  .tool-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .tool-btn:active { background: var(--surface2); }
+
+  /* Chat scroll */
+  .chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    z-index: 2;
+  }
+  .welcome {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    padding: 10px 4px;
+  }
+  .logo-wrap {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1.5px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .logo-hat {
+    position: absolute;
+    top: -10px;
+    right: -8px;
+    font-size: 18px;
+  }
+  .welcome h1 {
+    font-size: 23px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .ny-pill {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    background: rgba(242, 193, 78, 0.1);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .welcome p {
+    font-size: 13.5px;
+    color: var(--muted);
+    max-width: 265px;
+    line-height: 1.4;
+  }
+  .sugs {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 8px;
+  }
+  .sug {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13.5px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .sug:active { background: var(--surface2); }
+
+  /* Messages */
+  .msg { display: flex; flex-direction: column; gap: 4px; max-width: 88%; }
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.ai { align-self: flex-start; align-items: flex-start; }
+  .bubble {
+    padding: 10px 13px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .msg.user .bubble {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-bottom-right-radius: 4px;
+    font-weight: 500;
+  }
+  .msg.ai .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+  .code {
+    margin-top: 7px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    color: var(--code-ink);
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+  .meta { font-size: 11px; color: var(--muted); padding: 0 3px; }
+
+  /* Composer */
+  .composer-wrap {
+    padding: 9px 12px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    z-index: 3;
+  }
+  .composer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 5px 7px 5px 9px;
+  }
+  .composer input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    min-width: 0;
+  }
+  .composer input::placeholder { color: var(--muted); }
+  .mini {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 17px;
+    cursor: pointer;
+  }
+  .send {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Drawer */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 12;
+    display: none;
+  }
+  .overlay.open { display: flex; }
+  .drawer {
+    width: 290px;
+    max-width: 84%;
+    height: 100%;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .d-head { display: flex; justify-content: space-between; align-items: center; }
+  .new-btn {
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    border: none;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .search {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  .lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .chat-row {
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--surface2);
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .d-foot {
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .d-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .d-link:hover { background: var(--surface2); }
+
+  /* Modals */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.68);
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+  .modal.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-height: 86%;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sheet h2 { font-size: 18px; font-weight: 700; }
+  .bar { height: 7px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
+  .fill { width: 18%; height: 100%; background: var(--accent); }
+  .gold-box {
+    border: 1px solid var(--gold);
+    background: rgba(242,193,78,0.08);
+    border-radius: 14px;
+    padding: 11px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .gold-box strong { color: var(--gold); font-size: 14px; display: block; margin-bottom: 4px; }
+  .gold-btn {
+    margin-top: 8px;
+    width: 100%;
+    padding: 9px;
+    border-radius: 10px;
+    border: none;
+    background: var(--gold);
+    color: #261B00;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .opt-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .opt-row.sel { border-color: var(--accent); }
+  .row-2 { display: flex; gap: 6px; }
+  .row-2 .opt-row { flex: 1; justify-content: center; }
+  .danger-btn {
+    padding: 9px;
+    border-radius: 10px;
+    border: 1px solid var(--danger);
+    background: transparent;
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .close-btn {
+    padding: 10px;
+    border-radius: 12px;
+    border: none;
+    background: var(--surface2);
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <button class="c-btn active" id="bDark" onclick="setTheme('dark')">🌙 Қараңғы</button>
+  <button class="c-btn" id="bLight" onclick="setTheme('light')">☀️ Ашық</button>
+  <button class="c-btn active" id="bSnow" onclick="toggleSnow()">❄️ Қар: ҚОСУЛЫ</button>
+  <button class="c-btn active" id="lKk" onclick="setLang('kk')">Қаз</button>
+  <button class="c-btn" id="lRu" onclick="setLang('ru')">Рус</button>
+  <button class="c-btn" id="lEn" onclick="setLang('en')">Eng</button>
+  <button class="c-btn" onclick="openSettings()">⚙️ Баптаулар</button>
+</div>
+
+<div class="phone" id="phone" data-theme="dark">
+  <div class="snow-layer" id="snow"></div>
+  <div class="festive-line"></div>
+
+  <!-- Original Header -->
+  <div class="header">
+    <button class="icon-btn" onclick="toggleDrawer(true)">☰</button>
+    <button class="model-pill" onclick="openModel()">
+      <span style="color:var(--gold)">✦</span>
+      <span id="mLbl">Авто</span>
+      <span style="color:var(--muted);font-size:11px">▾</span>
+    </button>
+    <div class="h-right">
+      <button class="icon-btn badge" onclick="openSettings()" title="Хабарламалар">🔔</button>
+      <button class="icon-btn" onclick="resetChat()" title="Жаңа чат">＋</button>
+    </div>
+  </div>
+
+  <!-- Original Tools Row -->
+  <div class="tools">
+    <button class="tool-btn" onclick="sendDemo(t('pCode'))">💻 <span id="tCode">Code</span></button>
+    <button class="tool-btn" onclick="sendDemo(t('pImg'))">🎨 <span id="tImg">Сурет</span></button>
+    <button class="tool-btn" onclick="sendDemo(t('pTl'))">🌐 <span id="tTl">Аудармашы</span></button>
+    <button class="tool-btn" onclick="sendDemo('GitHub репозиторийімді тексер')">🐙 GitHub</button>
+  </div>
+
+  <!-- Chat -->
+  <div class="chat" id="chat"></div>
+
+  <!-- Original Composer -->
+  <div class="composer-wrap">
+    <form class="composer" onsubmit="handleSend(event)">
+      <button type="button" class="mini" title="Файл / фото">📎</button>
+      <input id="inp" placeholder="Хабарлама жазыңыз..." autocomplete="off" />
+      <button type="button" class="mini" title="Дауыс">🎤</button>
+      <button type="submit" class="send">↑</button>
+    </form>
+  </div>
+
+  <!-- Original Drawer -->
+  <div class="overlay" id="drawer" onclick="if(event.target===this) toggleDrawer(false)">
+    <div class="drawer">
+      <div class="d-head">
+        <strong style="font-size:17px;">🎄 Dux AI</strong>
+        <button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="toggleDrawer(false)">✕</button>
+      </div>
+      <button class="new-btn" id="dNew" onclick="resetChat();toggleDrawer(false)">＋ Жаңа чат</button>
+      <input class="search" id="dSearch" placeholder="Чаттардан іздеу" />
+      <div class="lbl" id="dRecent">Соңғы чаттар</div>
+      <div class="chat-row" onclick="sendDemo('Жаңа жылға тілек жазып бер');toggleDrawer(false)">🎄 Жаңа жылға тілек</div>
+      <div class="chat-row" onclick="sendDemo('Python-да қарапайым бот жазып бер');toggleDrawer(false)">🐍 Python бот</div>
+      <div class="chat-row" onclick="sendDemo('Қазақстан туралы қызықты дерек айт');toggleDrawer(false)">🇰🇿 Қазақстан деректері</div>
+      <div class="d-foot">
+        <button class="d-link" onclick="toggleDrawer(false);openSettings()">⚙️ <span id="dSet">Баптаулар</span></button>
+        <button class="d-link" onclick="toggleDrawer(false)">🔌 <span id="dConn">Коннекторлар</span> (GitHub)</button>
+        <button class="d-link" onclick="toggleDrawer(false)">⚠️ <span id="dRep">Қате туралы хабарлау</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Model Modal -->
+  <div class="modal" id="modelModal" onclick="if(event.target===this) closeModals()">
+    <div class="sheet">
+      <h2 id="mtTitle">Модель</h2>
+      <div class="opt-row sel" data-m="auto" onclick="pickModel('auto')"><span>✦ <b id="mtAuto">Авто</b> — <small style="color:var(--muted)" id="mtAutoD">Тарифке қарай</small></span></div>
+      <div class="opt-row" data-m="fast" onclick="pickModel('fast')"><span>⚡ <b id="mtFast">Жылдам</b> — <small style="color:var(--muted)" id="mtFastD">Тез жауап</small></span></div>
+      <div class="opt-row" data-m="pro" onclick="pickModel('pro')"><span>🚀 <b id="mtPro">Күшті</b> — <small style="color:var(--muted)" id="mtProD">Premium</small></span></div>
+      <button class="close-btn" onclick="closeModals()" id="mtClose">Жабу</button>
+    </div>
+  </div>
+
+  <!-- Original Settings Modal (ALL original parameters restored + Snow toggle) -->
+  <div class="modal" id="settingsModal" onclick="if(event.target===this) closeModals()">
+    <div class="sheet">
+      <h2 id="sTitle">Баптаулар</h2>
+
+      <div style="display:flex;justify-content:space-between;font-size:13px;">
+        <span id="sUsage">Бүгінгі қолдану</span>
+        <strong style="color:var(--accent)">9 / 50</strong>
+      </div>
+      <div class="bar"><div class="fill"></div></div>
+      <div style="font-size:11.5px;color:var(--muted)" id="sReset">Лимит әр күні түнгі 00:00-де жаңарады</div>
+
+      <div class="gold-box">
+        <strong>★ Premium</strong>
+        • Күніне 500 сұрақ (тегін: 50)<br>
+        • Ең күшті модель: дәл жауап, күрделі код<br>
+        • Ұзын, толық жауаптар<br>
+        • Фото мен файлдарды терең талдау
+        <button class="gold-btn" id="sBuy" onclick="closeModals()">Premium сатып алу</button>
+      </div>
+
+      <input class="search" id="sCode" placeholder="Белсендіру коды" />
+
+      <div class="lbl" id="sTheme">Тақырып</div>
+      <div class="row-2">
+        <button class="opt-row" onclick="setTheme('dark')">🌙 <span id="sDark">Қараңғы</span></button>
+        <button class="opt-row" onclick="setTheme('light')">☀️ <span id="sLight">Ашық</span></button>
+      </div>
+
+      <div class="lbl" id="sNyLbl">Жаңа жылдық әсер (Оптимизация)</div>
+      <button class="opt-row" onclick="toggleSnow()">
+        <span>❄️ <span id="sSnowTxt">Қар анимациясы</span></span>
+        <strong id="sSnowState" style="color:var(--pine)">Қосулы</strong>
+      </button>
+
+      <div class="lbl" id="sLangLbl">Тіл</div>
+      <div class="row-2">
+        <button class="opt-row" onclick="setLang('kk')">Қаз</button>
+        <button class="opt-row" onclick="setLang('ru')">Рус</button>
+        <button class="opt-row" onclick="setLang('en')">Eng</button>
+      </div>
+
+      <button class="danger-btn" id="sClear" onclick="resetChat();closeModals()">Барлық чатты өшіру</button>
+      <button class="opt-row" style="justify-content:center" id="sOut" onclick="closeModals()">Аккаунттан шығу</button>
+      <button class="close-btn" id="sClose" onclick="closeModals()">Жабу</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Build 14 super-lightweight snowflakes (no blur, GPU transform only)
+const snowEl = document.getElementById('snow');
+for (let i = 0; i < 14; i++) {
+  const f = document.createElement('div');
+  f.className = 'flake';
+  const sz = (i % 3) + 3; // 3px–5px
+  f.style.width = sz + 'px';
+  f.style.height = sz + 'px';
+  f.style.left = ((i * 7.3 + 3) % 96) + '%';
+  f.style.animationDuration = (7 + (i % 5) * 1.8) + 's';
+  f.style.animationDelay = -(i * 0.9) + 's';
+  snowEl.appendChild(f);
+}
+
+const STR = {
+  kk: {
+    hello: 'Сәлем', ny: 'Жаңа 2027 жылыңмен! 🎄',
+    hint: 'Сұрақ қойыңыз немесе фото, видео, файл жіберіңіз',
+    ph: 'Хабарлама жазыңыз...', newChat: '＋ Жаңа чат',
+    search: 'Чаттардан іздеу', recent: 'Соңғы чаттар',
+    set: 'Баптаулар', conn: 'Коннекторлар', rep: 'Қате туралы хабарлау',
+    code: 'Code', img: 'Сурет', tl: 'Аудармашы',
+    model: 'Модель', auto: 'Авто', autoD: 'Тарифке қарай', fast: 'Жылдам', fastD: 'Тез жауап', pro: 'Күшті', proD: 'Premium',
+    usage: 'Бүгінгі қолдану', reset: 'Лимит әр күні түнгі 00:00-де жаңарады', buy: 'Premium сатып алу',
+    codePh: 'Белсендіру коды', theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық',
+    nyLbl: 'Жаңа жылдық әсер (Оптимизация)', snowTxt: 'Қар анимациясы', on: 'Қосулы', off: 'Өшірулі',
+    lang: 'Тіл', clear: 'Барлық чатты өшіру', logout: 'Аккаунттан шығу', close: 'Жабу',
+    pCode: 'Python-да қарапайым бот жазып бер', pImg: 'Жаңа жылдық шырша суретін сал', pTl: 'Аударма жасап бер',
+    sugs: [
+      ['🎄', 'Жаңа жылға әдемі тілек жазып бер'],
+      ['🌍', 'Қазақстан туралы қызықты дерек айт'],
+      ['💡', 'Бизнес-идея ұсын'],
+      ['💻', 'Python-да қарапайым бот жазып бер'],
+    ],
+  },
+  ru: {
+    hello: 'Привет', ny: 'С наступающим 2027! 🎄',
+    hint: 'Задайте вопрос или отправьте фото, видео, файл',
+    ph: 'Напишите сообщение...', newChat: '＋ Новый чат',
+    search: 'Поиск по чатам', recent: 'Недавние чаты',
+    set: 'Настройки', conn: 'Коннекторы', rep: 'Сообщить об ошибке',
+    code: 'Code', img: 'Картинки', tl: 'Переводчик',
+    model: 'Модель', auto: 'Авто', autoD: 'По тарифу', fast: 'Быстрая', fastD: 'Быстрый ответ', pro: 'Сильная', proD: 'Premium',
+    usage: 'Использование сегодня', reset: 'Лимит обновляется каждый день в 00:00', buy: 'Купить Premium',
+    codePh: 'Код активации', theme: 'Тема', dark: 'Тёмная', light: 'Светлая',
+    nyLbl: 'Новогодний эффект (Оптимизация)', snowTxt: 'Анимация снега', on: 'Вкл', off: 'Выкл',
+    lang: 'Язык', clear: 'Удалить все чаты', logout: 'Выйти из аккаунта', close: 'Закрыть',
+    pCode: 'Напиши простого бота на Python', pImg: 'Нарисуй новогоднюю ёлку', pTl: 'Переведи текст',
+    sugs: [
+      ['🎄', 'Напиши красивое поздравление с Новым годом'],
+      ['🌍', 'Расскажи интересный факт о Казахстане'],
+      ['💡', 'Предложи бизнес-идею'],
+      ['💻', 'Напиши простого бота на Python'],
+    ],
+  },
+  en: {
+    hello: 'Hello', ny: 'Happy Upcoming 2027! 🎄',
+    hint: 'Ask a question or send a photo, video, or file',
+    ph: 'Write a message...', newChat: '＋ New chat',
+    search: 'Search chats', recent: 'Recent chats',
+    set: 'Settings', conn: 'Connectors', rep: 'Report a bug',
+    code: 'Code', img: 'Images', tl: 'Translator',
+    model: 'Model', auto: 'Auto', autoD: 'By plan', fast: 'Fast', fastD: 'Quick reply', pro: 'Pro', proD: 'Premium',
+    usage: 'Usage today', reset: 'Daily limit resets at 00:00', buy: 'Get Premium',
+    codePh: 'Activation code', theme: 'Theme', dark: 'Dark', light: 'Light',
+    nyLbl: 'Holiday effect (Optimization)', snowTxt: 'Snow animation', on: 'On', off: 'Off',
+    lang: 'Language', clear: 'Clear all chats', logout: 'Log out', close: 'Close',
+    pCode: 'Write a simple Python bot', pImg: 'Draw a Christmas tree', pTl: 'Translate text',
+    sugs: [
+      ['🎄', 'Write a warm New Year wish'],
+      ['🌍', 'Tell me an interesting fact about Kazakhstan'],
+      ['💡', 'Suggest a business idea'],
+      ['💻', 'Write a simple Python bot'],
+    ],
+  }
+};
+
+let lang = 'kk', model = 'auto', snowOn = true, msgs = [];
+const t = (k) => STR[lang][k];
+
+function applyText() {
+  document.getElementById('inp').placeholder = t('ph');
+  document.getElementById('mLbl').textContent = t(model);
+  document.getElementById('tCode').textContent = t('code');
+  document.getElementById('tImg').textContent = t('img');
+  document.getElementById('tTl').textContent = t('tl');
+  document.getElementById('dNew').textContent = t('newChat');
+  document.getElementById('dSearch').placeholder = t('search');
+  document.getElementById('dRecent').textContent = t('recent');
+  document.getElementById('dSet').textContent = t('set');
+  document.getElementById('dConn').textContent = t('conn');
+  document.getElementById('dRep').textContent = t('rep');
+  document.getElementById('mtTitle').textContent = t('model');
+  document.getElementById('mtAuto').textContent = t('auto');
+  document.getElementById('mtAutoD').textContent = t('autoD');
+  document.getElementById('mtFast').textContent = t('fast');
+  document.getElementById('mtFastD').textContent = t('fastD');
+  document.getElementById('mtPro').textContent = t('pro');
+  document.getElementById('mtProD').textContent = t('proD');
+  document.getElementById('mtClose').textContent = t('close');
+  document.getElementById('sTitle').textContent = t('set');
+  document.getElementById('sUsage').textContent = t('usage');
+  document.getElementById('sReset').textContent = t('reset');
+  document.getElementById('sBuy').textContent = t('buy');
+  document.getElementById('sCode').placeholder = t('codePh');
+  document.getElementById('sTheme').textContent = t('theme');
+  document.getElementById('sDark').textContent = t('dark');
+  document.getElementById('sLight').textContent = t('light');
+  document.getElementById('sNyLbl').textContent = t('nyLbl');
+  document.getElementById('sSnowTxt').textContent = t('snowTxt');
+  document.getElementById('sSnowState').textContent = snowOn ? t('on') : t('off');
+  document.getElementById('sLangLbl').textContent = t('lang');
+  document.getElementById('sClear').textContent = t('clear');
+  document.getElementById('sOut').textContent = t('logout');
+  document.getElementById('sClose').textContent = t('close');
+  document.getElementById('bSnow').textContent = '❄️ Қар: ' + (snowOn ? 'ҚОСУЛЫ' : 'ӨШІРУЛІ');
+}
+
+function renderChat() {
+  const el = document.getElementById('chat');
+  if (!msgs.length) {
+    el.innerHTML = `
+      <div class="welcome">
+        <div class="logo-wrap">D<span class="logo-hat">❄️</span></div>
+        <span class="ny-pill">${t('ny')}</span>
+        <h1>${t('hello')}!</h1>
+        <p>${t('hint')}</p>
+        <div class="sugs">
+          ${t('sugs').map(([i, txt]) => `<button class="sug" onclick="sendDemo('${txt.replace(/'/g,"\\'")}')"><span>${i}</span><span>${txt}</span></button>`).join('')}
+        </div>
+      </div>`;
+    return;
+  }
+  el.innerHTML = msgs.map(m => `
+    <div class="msg ${m.role}">
+      <div class="bubble">${m.text}${m.code ? `<div class="code">${m.code}</div>` : ''}</div>
+      <div class="meta">${m.role === 'ai' ? 'Dux AI · ' + t(model) : ''}</div>
+    </div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function sendDemo(text) {
+  msgs.push({ role: 'user', text });
+  if (text.toLowerCase().includes('python')) {
+    msgs.push({ role: 'ai', text: 'Міне, қарапайым үлгі:', code: "print('Жаңа жылыңмен! 🎄')" });
+  } else {
+    msgs.push({ role: 'ai', text: 'Жеңіл Жаңа жылдық стиль — ешқандай ауыр blur немесе қату жоқ, барлық бұрынғы баптаулар орнында.' });
+  }
+  renderChat();
+}
+function handleSend(e) {
+  e.preventDefault();
+  const inp = document.getElementById('inp');
+  const v = inp.value.trim();
+  if (!v) return;
+  inp.value = '';
+  sendDemo(v);
+}
+function resetChat() { msgs = []; renderChat(); }
+function setTheme(th) {
+  document.getElementById('phone').setAttribute('data-theme', th);
+  document.getElementById('bDark').classList.toggle('active', th === 'dark');
+  document.getElementById('bLight').classList.toggle('active', th === 'light');
+}
+function setLang(l) {
+  lang = l;
+  ['kk','ru','en'].forEach(x => document.getElementById('l' + x[0].toUpperCase() + x[1]).classList.toggle('active', x === l));
+  applyText();
+  renderChat();
+}
+function toggleSnow() {
+  snowOn = !snowOn;
+  document.getElementById('snow').classList.toggle('off', !snowOn);
+  document.getElementById('bSnow').classList.toggle('active', snowOn);
+  applyText();
+}
+function toggleDrawer(o) { document.getElementById('drawer').classList.toggle('open', o); }
+function openModel() { document.getElementById('modelModal').classList.add('open'); }
+function openSettings() { document.getElementById('settingsModal').classList.add('open'); }
+function closeModals() {
+  document.getElementById('modelModal').classList.remove('open');
+  document.getElementById('settingsModal').classList.remove('open');
+}
+function pickModel(m) {
+  model = m;
+  document.querySelectorAll('#modelModal .opt-row').forEach(r => r.classList.toggle('sel', r.getAttribute('data-m') === m));
+  applyText();
+  renderChat();
+  closeModals();
+}
+
+applyText();
+renderChat();
+</script>
+</body>
+</html>

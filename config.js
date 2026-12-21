@@ -1,6 +1,6 @@
 // Тегін кілттер: cloud.cerebras.ai және console.groq.com (бос қалдырса, сол сервис өткізіледі)
-export const CEREBRAS_KEY = '';
-export const GROQ_KEY = process.env.EXPO_PUBLIC_GROQ_API_KEY || '';
+export const CEREBRAS_KEY = (process.env.EXPO_PUBLIC_CEREBRAS_API_KEY || '').trim();
+export const GROQ_KEY = (process.env.EXPO_PUBLIC_GROQ_API_KEY || '').trim();
 
 // Supabase: Project Settings → API бөлімінен алыңыз (supabase/schema.sql іске қосылған болуы керек)
 export const SUPABASE_URL = 'https://vzrdxujchwvgpeuixshq.supabase.co';
@@ -14,4 +14,4 @@ export const BUY_URL = '';
 export const GITHUB_CLIENT_ID = 'Ov23li6gSUvGM1RfCTWG';
 
 // Mistral (console.mistral.ai) — тегін Experiment жоспары, ең көп сұрау
-export const MISTRAL_KEY = process.env.EXPO_PUBLIC_MISTRAL_API_KEY || '';
+export const MISTRAL_KEY = (process.env.EXPO_PUBLIC_MISTRAL_API_KEY || '').trim();

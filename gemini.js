@@ -27,8 +27,20 @@ const PROVIDERS = [
   { name: 'Groq', url: 'https://api.groq.com/openai/v1/chat/completions', key: GROQ_KEY, models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'meta-llama/llama-4-scout-17b-16e-instruct', 'llama-3.3-70b-versatile'] },
 ];
 
+const getTodayStr = () => {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+};
+
 const SYSTEM = (name, premium) =>
   'Сен — Dux AI, ақылды көмекші. ' +
+  'Бүгінгі нақты күн: ' + getTodayStr() + ' (қазір ' + new Date().getFullYear() + ' жыл). ' +
+  'Өзіңді 2024 жылы деп есептеме — ' + new Date().getFullYear() + ' жылғы және соңғы ақпараттарды ескеріп жауап бер. ' +
+  'Іздеу құралы (Google Search) қолжетімді болса, өзекті оқиғалар мен 2025–' + new Date().getFullYear() + ' жылғы деректерді интернеттен тексеріп, нақты жауап бер. ' +
+  'Егер нақты соңғы дерекке қол жеткізе алмасаң, 2024 жылдағы ескі ақпаратты қазіргідей бермей, бұл туралы ашық айт. ' +
   'Пайдаланушы қай тілде жазса, сол тілде жауап бер (қазақша, орысша, ағылшынша және кез келген басқа тіл). ' +
   'Фото, видео, PDF және мәтіндік файлдарды мұқият талдап, нақты сипаттап бер. ' +
   'Код жазғанда әрқашан тілі көрсетілген ``` блогын қолдан, қысқа түсініктеме қос. ' +
@@ -54,24 +66,37 @@ const toContents = (messages) =>
   });
 
 async function askGoogle(apiKey, messages, userName, premium) {
-  if (!apiKey) throw new Error(e('noKey'));
-  const body = JSON.stringify({
+  const key = String(apiKey || '').trim();
+  if (!key) throw new Error(e('noKey'));
+  const basePayload = {
     systemInstruction: { parts: [{ text: SYSTEM(userName, premium) }] },
     contents: toContents(messages),
     generationConfig: { maxOutputTokens: premium ? 8192 : 1024 },
+  };
+  const bodyWithSearch = JSON.stringify({
+    ...basePayload,
+    tools: [{ google_search: {} }],
   });
+  const bodyPlain = JSON.stringify(basePayload);
   let json = {};
   let lastError = e('unknown');
   for (const model of premium ? PRO_MODELS : FREE_MODELS) {
-    const res = await fetch(endpoint(model), {
+    let res = await fetch(endpoint(model), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: body,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: bodyWithSearch,
     });
     json = await res.json().catch(() => ({}));
+    if (!res.ok && res.status === 400) {
+      res = await fetch(endpoint(model), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: bodyPlain,
+      });
+      json = await res.json().catch(() => ({}));
+    }
     if (res.ok) break;
     lastError = (json.error && json.error.message) || e('server') + res.status;
-    // 429 — квота, 404 — модель жоқ, 503 — бос емес: келесі модельді көреміз
     if (res.status !== 429 && res.status !== 404 && res.status !== 503) throw new Error(lastError);
     json = {};
   }
@@ -245,7 +270,8 @@ export async function transcribeAudio(apiKey, base64, mimeType, uri) {
       console.log('groq stt: ' + err.message);
     }
   }
-  if (!apiKey) throw new Error(e('noKey'));
+  const key = String(apiKey || '').trim();
+  if (!key) throw new Error(e('noKey'));
   const body = JSON.stringify({
     contents: [
       {
@@ -262,7 +288,7 @@ export async function transcribeAudio(apiKey, base64, mimeType, uri) {
   for (const model of [...FREE_MODELS, ...PRO_MODELS]) {
     const res = await fetch(endpoint(model), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: body,
     });
     const json = await res.json().catch(() => ({}));
