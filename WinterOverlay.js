@@ -102,7 +102,7 @@ function GarlandBulb({ left, top, color, delay, duration, size }) {
   );
 }
 
-export default function WinterOverlay({ theme = 'dark', count = 22 }) {
+export default function WinterOverlay({ theme = 'dark', count = 48 }) {
   const isDark = theme === 'dark';
 
   const flakes = useMemo(() => {
@@ -124,7 +124,7 @@ export default function WinterOverlay({ theme = 'dark', count = 22 }) {
 
   // Мерекелік жоғарғы гирлянда (нәзік, тыныс алатын анимациямен)
   const bulbs = useMemo(() => {
-    const palette = (isDark ? ['#FFFFFF', '#7DD3FC', '#BAE6FD', '#60A5FA'] : ['#0284C7', '#38BDF8', '#2563EB', '#7DD3FC']);
+    const palette = (isDark ? ['#FF4D5E', '#FFC857', '#4ADE80', '#60A5FA'] : ['#E11D48', '#F59E0B', '#16A34A', '#2563EB']);
     return Array.from({ length: 16 }).map((_, i) => ({
       id: i,
       left: (i + 0.5) * (W / 16) - 4,
@@ -149,10 +149,10 @@ export default function WinterOverlay({ theme = 'dark', count = 22 }) {
           <GarlandBulb key={b.id} {...b} />
         ))}
       </View>
-      {[[W * 0.035, 74], [W * 0.95, 58]].map(([x, len]) => (
+      {[[W * 0.035, 110], [W * 0.09, 64], [W * 0.91, 52], [W * 0.965, 96]].map(([x, len]) => (
         <View key={x} style={{ position: 'absolute', left: x, top: 0, width: 1, height: len, backgroundColor: 'rgba(125, 172, 230, 0.55)' }}>
           {[0.55, 1].map((k) => (
-            <View key={k} style={{ position: 'absolute', left: -3, top: len * k - 6, width: 7, height: 9, borderRadius: 4, backgroundColor: isDark ? '#DDF2FF' : '#38BDF8', shadowColor: '#7DD3FC', shadowOpacity: 0.9, shadowRadius: 8 }} />
+            <View key={k} style={{ position: 'absolute', left: -3, top: len * k - 6, width: 7, height: 9, borderRadius: 4, backgroundColor: k < 1 ? '#FFC857' : '#FF4D5E', shadowColor: '#FFC857', shadowOpacity: 0.9, shadowRadius: 8 }} />
           ))}
         </View>
       ))}
