@@ -2,6 +2,7 @@ import UpdateGate from './UpdateGate';
 import AdminPanel from './AdminPanel';
 import ErrorDialog from './ErrorDialog';
 import WinterOverlay from './WinterOverlay';
+import WinterHero from './WinterHero';
 import ConfirmModal from './ConfirmModal';
 import { Component, useEffect, useRef, useState } from 'react';
 import {
@@ -174,7 +175,7 @@ const STR = {
     premiumActiveMsg: (p) => 'Күніне ' + p + ' сұрақ және ең күшті модель қосулы.',
     until: 'Мерзімі', clearAll: 'Барлық чатты өшіру', logoutBtn: 'Аккаунттан шығу', language: 'Тіл',
     chooseLang: 'Тілді таңдаңыз', codeTitle: 'Code', codeAsk: 'Қандай код керек?', codeRun: 'Код жазу', imgTitle: 'Сурет', imgAsk: 'Қандай сурет салу керек? (мысалы: күн батқан тау)', imgRun: 'Сурет жасау', imgFail: 'Сурет жүктелмеді. Қайталап көріңіз', ghTitle: 'GitHub', ghLogin: 'GitHub арқылы кіру', ghCodeHint: 'Бетті ашып, мына кодты енгізіңіз:', ghOpen: 'github.com/login/device ашу', ghWait: 'Растауды күтуде…', ghLogout: 'GitHub-тан шығу', ghAsk: 'Репозиторий туралы сұраңыз немесе кодты өзгертуді сұраңыз', ghNoId: 'config.js ішіне GITHUB_CLIENT_ID қосыңыз', ghAllow: 'Орындау', ghDeny: 'Бас тарту', connectors: 'Коннекторлар', connect: 'Қосу', disconnect: 'Ажырату', notConnected: 'Қосылмаған', connectedAs: 'Қосылған', openIt: 'Ашу',
-    theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық', winterTitle: 'Қысқы атмосфера', winterOn: 'Қосулы', winterOff: 'Өшірулі', winterHint: 'Жұмсақ қар, жоғарғы нәзік жарық және логотиптегі қар ұшқыны',
+    theme: 'Тақырып', dark: 'Қараңғы', light: 'Ашық', winterTitle: 'Қысқы атмосфера', winterOn: 'Қосулы', winterOff: 'Өшірулі', winterHint: 'Қар ұшқындары, көк-ақ шамдар және қысқы түнгі қала',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Тарифке қарай таңдалады', modelFast: 'Жылдам', modelFastD: 'Тез жауап береді',
     modelPro: 'Күшті', modelProD: 'Күрделі тапсырмаларға (Premium)', proOnly: 'Күшті модель тек Premium-да қолжетімді',
     stop: 'Тоқтату', regen: 'Қайта жасау',
@@ -227,7 +228,7 @@ const STR = {
     premiumActiveMsg: (p) => p + ' вопросов в день и самая сильная модель включены.',
     until: 'Действует до', clearAll: 'Удалить все чаты', logoutBtn: 'Выйти из аккаунта', language: 'Язык',
     chooseLang: 'Выберите язык', codeTitle: 'Code', codeAsk: 'Какой код нужен?', codeRun: 'Написать код', imgTitle: 'Картинки', imgAsk: 'Что нарисовать? (например: горы на закате)', imgRun: 'Создать картинку', imgFail: 'Картинка не загрузилась. Попробуйте ещё раз', ghTitle: 'GitHub', ghLogin: 'Войти через GitHub', ghCodeHint: 'Откройте страницу и введите этот код:', ghOpen: 'Открыть github.com/login/device', ghWait: 'Ждём подтверждения…', ghLogout: 'Выйти из GitHub', ghAsk: 'Спросите про репозиторий или попросите изменить код', ghNoId: 'Добавьте GITHUB_CLIENT_ID в config.js', ghAllow: 'Выполнить', ghDeny: 'Отмена', connectors: 'Коннекторы', connect: 'Подключить', disconnect: 'Отключить', notConnected: 'Не подключено', connectedAs: 'Подключено', openIt: 'Открыть',
-    theme: 'Тема', dark: 'Тёмная', light: 'Светлая', winterTitle: 'Зимняя атмосфера', winterOn: 'Включено', winterOff: 'Выключено', winterHint: 'Мягкий снег, верхний свет и снежинка на логотипе',
+    theme: 'Тема', dark: 'Тёмная', light: 'Светлая', winterTitle: 'Зимняя атмосфера', winterOn: 'Включено', winterOff: 'Выключено', winterHint: 'Снежинки, бело-голубые огни и ночной зимний город',
     modelTitle: 'Модель', modelAuto: 'Авто', modelAutoD: 'Выбирается по тарифу', modelFast: 'Быстрая', modelFastD: 'Отвечает быстро',
     modelPro: 'Мощная', modelProD: 'Для сложных задач (Premium)', proOnly: 'Мощная модель доступна только в Premium',
     stop: 'Остановить', regen: 'Повторить',
@@ -280,7 +281,7 @@ const STR = {
     premiumActiveMsg: (p) => p + ' questions a day and the strongest model are on.',
     until: 'Valid until', clearAll: 'Delete all chats', logoutBtn: 'Sign out', language: 'Language',
     chooseLang: 'Choose your language', codeTitle: 'Code', codeAsk: 'What code do you need?', codeRun: 'Write code', imgTitle: 'Images', imgAsk: 'What should I draw? (e.g. mountains at sunset)', imgRun: 'Create image', imgFail: 'The image failed to load. Try again', ghTitle: 'GitHub', ghLogin: 'Sign in with GitHub', ghCodeHint: 'Open the page and enter this code:', ghOpen: 'Open github.com/login/device', ghWait: 'Waiting for confirmation…', ghLogout: 'Sign out of GitHub', ghAsk: 'Ask about a repository or request a code change', ghNoId: 'Add GITHUB_CLIENT_ID to config.js', ghAllow: 'Run', ghDeny: 'Cancel', connectors: 'Connectors', connect: 'Connect', disconnect: 'Disconnect', notConnected: 'Not connected', connectedAs: 'Connected', openIt: 'Open',
-    theme: 'Theme', dark: 'Dark', light: 'Light', winterTitle: 'Winter atmosphere', winterOn: 'On', winterOff: 'Off', winterHint: 'Soft snow, subtle top lights and snowflake badge',
+    theme: 'Theme', dark: 'Dark', light: 'Light', winterTitle: 'Winter atmosphere', winterOn: 'On', winterOff: 'Off', winterHint: 'Snowflakes, blue-white lights and a winter night city',
     modelTitle: 'Model', modelAuto: 'Auto', modelAutoD: 'Chosen by your plan', modelFast: 'Fast', modelFastD: 'Replies quickly',
     modelPro: 'Pro', modelProD: 'For complex tasks (Premium)', proOnly: 'The Pro model is available on Premium only',
     stop: 'Stop', regen: 'Regenerate',
@@ -1590,29 +1591,30 @@ function Main() {
           style={s.flex}
           contentContainerStyle={s.list}
           data={messages}
-          extraData={theme + lang + loading + copied}
+          extraData={theme + winter + lang + loading + copied}
           keyExtractor={(_, i) => String(i)}
           onContentSizeChange={() => list.current && list.current.scrollToEnd({ animated: true })}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
             <View style={s.empty}>
-              <View style={{ position: 'relative' }}>
+              {winter && <WinterHero theme={theme} />}
+              <View style={winter ? { marginTop: -44, marginLeft: 14 } : null}>
                 <Image source={require('./assets/dux-icon.png')} style={s.logo} />
                 {winter && (
-                  <View style={{ position: 'absolute', top: -6, right: -6, width: 28, height: 28, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' }}>
-                    <Ionicons name="snow" size={16} color={C.accent} />
+                  <View style={{ position: 'absolute', top: -8, left: 46, width: 26, height: 26, borderRadius: 13, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="snow" size={17} color={C.accent} />
                   </View>
                 )}
               </View>
               <Text style={s.hello}>{tr.hello}, {profile ? profile.name : ''}</Text>
               <Text style={s.hint}>{tr.helloHint}</Text>
-              <View style={s.chips}>
+              <View style={[s.chips, winter && s.chipsGrid]}>
                 {tr.suggestions.map((x) => (
-                  <TouchableOpacity key={x.t} style={s.chip} onPress={() => setInput(x.t)}>
+                  <TouchableOpacity key={x.t} style={[s.chip, winter && s.chipTile]} onPress={() => setInput(x.t)}>
                     <View style={s.chipIcon}>
                       <Ionicons name={x.icon} size={20} color={C.accent} />
                     </View>
-                    <Text style={s.chipText}>{x.t}</Text>
+                    <Text style={[s.chipText, winter && s.chipTileText]}>{x.t}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -2756,6 +2758,9 @@ const makeStyles = (C) => StyleSheet.create({
   hint: { color: C.muted, fontSize: 16, lineHeight: 23 },
   chips: { marginTop: 26, gap: 10, alignSelf: 'stretch' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: C.surface, borderColor: C.border, borderWidth: 1, borderRadius: 20, padding: 15, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  chipsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 18 },
+  chipTile: { width: '48%', flexGrow: 1, flexDirection: 'column', alignItems: 'flex-start', gap: 10, borderTopWidth: 4, borderTopColor: C.accent },
+  chipTileText: { flex: 0, fontSize: 14, lineHeight: 19 },
   chipIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: C.surface2, alignItems: 'center', justifyContent: 'center' },
   chipText: { flex: 1, color: C.text, fontSize: 15.5, lineHeight: 21 },
 
