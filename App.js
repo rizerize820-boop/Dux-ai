@@ -66,6 +66,10 @@ const LANG = 'lang_v1';
 const THEME_KEY = 'theme_v1';
 const MODEL_KEY = 'model_v1';
 const WINTER_KEY = 'winter_v1';
+const SNOW_KEY = 'snow_v1';
+const ICON_KEY = 'icon_color_v1';
+// '' = тақырыптың өз түсі
+const ICON_COLORS = ['', '#F59E0B', '#EF4444', '#22C55E', '#A855F7', '#EC4899'];
 const OLD_HISTORY = 'chat_history';
 const FREE_DAILY = 999999;
 const PREMIUM_DAILY = 999999;
@@ -568,12 +572,22 @@ function Main() {
   const [lang, setLang] = useState(detectLang());
   const [theme, setTheme] = useState(Appearance.getColorScheme() === 'light' ? 'light' : 'dark');
   const [winter, setWinter] = useState(true);
+  const [snow, setSnow] = useState(true);
+  const [iconColor, setIconColor] = useState('');
   const [confirmDlg, setConfirmDlg] = useState(null);
   const [model, setModel] = useState('auto');
   const [modelSheet, setModelSheet] = useState(false);
   // Ағымдағы тақырып пен тілді глобалдарға жазамыз (төмендегі компоненттер осыны оқиды)
-  C = THEMES[theme];
-  s = STYLES[theme];
+  C = iconColor ? { ...THEMES[theme], accent: iconColor, accentInk: '#0C1628' } : THEMES[theme];
+  const styleKey = theme + iconColor;
+  if (!STYLES[styleKey]) STYLES[styleKey] = makeStyles(C);
+  s = STYLES[styleKey];
+  useEffect(() => {
+    AsyncStorage.multiGet([SNOW_KEY, ICON_KEY]).then(([[, sn], [, ic]]) => {
+      if (sn === '0') setSnow(false);
+      if (ICON_COLORS.includes(ic)) setIconColor(ic);
+    }).catch(() => {});
+  }, []);
   tr = STR[lang];
   setGeminiLang(lang);
   const [codeInput, setCodeInput] = useState('');
@@ -1591,7 +1605,7 @@ function Main() {
           style={s.flex}
           contentContainerStyle={s.list}
           data={messages}
-          extraData={theme + winter + lang + loading + copied}
+          extraData={theme + iconColor + winter + lang + loading + copied}
           keyExtractor={(_, i) => String(i)}
           onContentSizeChange={() => list.current && list.current.scrollToEnd({ animated: true })}
           keyboardShouldPersistTaps="handled"
@@ -1739,7 +1753,7 @@ function Main() {
   return (
     <SafeAreaView style={s.screen}>
       <StatusBar barStyle={theme === 'dark' ? 'light-content' : 'dark-content'} />
-      {winter && <WinterOverlay theme={theme} />}
+      {winter && <WinterOverlay theme={theme} snow={snow} />}
       {body}
 
       {drawerOpen && (
@@ -2517,6 +2531,31 @@ function Main() {
                       {winter ? (tr.winterOn || 'Қосулы') : (tr.winterOff || 'Өшірулі')}
                     </Text>
                   </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={s.card}>
+                <Text style={s.cardTitle}>{lang === 'ru' ? 'Падающий снег' : lang === 'en' ? 'Falling snow' : 'Жауатын қар'}</Text>
+                <View style={s.langRow}>
+                  {[true, false].map((v) => (
+                    <TouchableOpacity key={String(v)} style={[s.langBtn, snow === v && s.langBtnOn]} onPress={() => { setSnow(v); AsyncStorage.setItem(SNOW_KEY, v ? '1' : '0').catch(() => {}); }}>
+                      <Text style={[s.langText, snow === v && s.langTextOn]}>{v ? tr.winterOn : tr.winterOff}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <View style={s.card}>
+                <Text style={s.cardTitle}>{lang === 'ru' ? 'Цвет значков' : lang === 'en' ? 'Icon color' : 'Иконка түсі'}</Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  {ICON_COLORS.map((c) => (
+                    <TouchableOpacity
+                      key={c || 'default'}
+                      accessibilityLabel={c || 'default'}
+                      onPress={() => { setIconColor(c); AsyncStorage.setItem(ICON_KEY, c).catch(() => {}); }}
+                      style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c || THEMES[theme].accent, borderWidth: iconColor === c ? 4 : 0, borderColor: C.text }}
+                    />
+                  ))}
                 </View>
               </View>
 

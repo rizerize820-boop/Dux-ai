@@ -102,7 +102,7 @@ function GarlandBulb({ left, top, color, delay, duration, size }) {
   );
 }
 
-export default function WinterOverlay({ theme = 'dark', count = 48 }) {
+export default function WinterOverlay({ theme = 'dark', count = 48, snow = true }) {
   const isDark = theme === 'dark';
 
   const flakes = useMemo(() => {
@@ -157,7 +157,7 @@ export default function WinterOverlay({ theme = 'dark', count = 48 }) {
         </View>
       ))}
       {/* 2 қабатты баяу қар */}
-      {flakes.map((f) => (
+      {snow && flakes.map((f) => (
         <Flake key={f.id} {...f} color={flakeColor} />
       ))}
     </View>
