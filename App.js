@@ -566,7 +566,7 @@ function Main() {
   const [copied, setCopied] = useState(null);
   const [lang, setLang] = useState(detectLang());
   const [theme, setTheme] = useState(Appearance.getColorScheme() === 'light' ? 'light' : 'dark');
-  const [winter, setWinter] = useState(true);
+  const [winter, setWinter] = useState(false);
   const [confirmDlg, setConfirmDlg] = useState(null);
   const [model, setModel] = useState('auto');
   const [modelSheet, setModelSheet] = useState(false);
