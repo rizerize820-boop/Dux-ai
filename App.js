@@ -566,7 +566,7 @@ function Main() {
   const [copied, setCopied] = useState(null);
   const [lang, setLang] = useState(detectLang());
   const [theme, setTheme] = useState(Appearance.getColorScheme() === 'light' ? 'light' : 'dark');
-  const [winter, setWinter] = useState(false);
+  const [winter, setWinter] = useState(true);
   const [confirmDlg, setConfirmDlg] = useState(null);
   const [model, setModel] = useState('auto');
   const [modelSheet, setModelSheet] = useState(false);
@@ -1421,6 +1421,20 @@ function Main() {
             ) : null}
             {!!item.text && <Text style={s.userText} selectable>{item.text}</Text>}
           </View>
+          {!!item.text && (
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 3, marginRight: 4 }}>
+              <TouchableOpacity
+                onPress={() => copyText(item.text)}
+                hitSlop={10}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2, paddingHorizontal: 6, borderRadius: 8 }}
+              >
+                <Ionicons name={copied === item.text ? 'checkmark' : 'copy-outline'} size={13} color={copied === item.text ? C.accent : C.muted} />
+                <Text style={{ fontSize: 11, color: copied === item.text ? C.accent : C.muted, fontWeight: '600' }}>
+                  {copied === item.text ? 'Көшірілді' : 'Көшіру'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </Appear>
       );
     }
@@ -1432,15 +1446,37 @@ function Main() {
           <View style={s.botBody}>
             <RichText text={item.text || ''} onCopy={copyText} copied={copied} />
             {!!item.imageData && <Image source={{ uri: item.imageData }} style={s.generatedImage} resizeMode="contain" />}
-            <View style={s.actions}>
+            <View style={[s.actions, { gap: 8, marginTop: 8, flexWrap: 'wrap' }]}>
               {!!item.text && (
-                <TouchableOpacity onPress={() => copyText(item.text)} hitSlop={10} style={s.copyBtn}>
-                  <Ionicons name={copied === item.text ? 'checkmark' : 'copy-outline'} size={17} color={C.muted} />
+                <TouchableOpacity
+                  onPress={() => copyText(item.text)}
+                  hitSlop={8}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border }}
+                >
+                  <Ionicons name={copied === item.text ? 'checkmark' : 'copy-outline'} size={14} color={copied === item.text ? C.accent : C.muted} />
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: copied === item.text ? C.accent : C.muted }}>
+                    {copied === item.text ? 'Көшірілді' : 'Көшіру'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+              {!!item.text && (
+                <TouchableOpacity
+                  onPress={() => Share.share({ message: item.text }).catch(() => {})}
+                  hitSlop={8}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border }}
+                >
+                  <Ionicons name="share-outline" size={14} color={C.muted} />
+                  <Text style={{ fontSize: 12, fontWeight: '600', color: C.muted }}>Бөлісу / Сақтау</Text>
                 </TouchableOpacity>
               )}
               {isLast && !loading && (
-                <TouchableOpacity onPress={regen} hitSlop={10} style={s.copyBtn} accessibilityLabel={tr.regen}>
-                  <Ionicons name="refresh" size={18} color={C.muted} />
+                <TouchableOpacity
+                  onPress={regen}
+                  hitSlop={8}
+                  accessibilityLabel={tr.regen}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 5, paddingHorizontal: 10, borderRadius: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border }}
+                >
+                  <Ionicons name="refresh" size={14} color={C.muted} />
                 </TouchableOpacity>
               )}
             </View>
@@ -2351,7 +2387,29 @@ function Main() {
                   <Text style={[s.newBtnText, !codePrompt.trim() && s.newBtnTextOff]}>{tr.codeRun}</Text>
                 )}
               </TouchableOpacity>
-              {!!codeAnswer && <RichText text={codeAnswer} onCopy={copyText} copied={copied} />}
+              {!!codeAnswer && (
+                <View style={{ gap: 10 }}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      onPress={() => copyText(codeAnswer)}
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 14, backgroundColor: C.surface, borderWidth: 1, borderColor: C.border }}
+                    >
+                      <Ionicons name={copied === codeAnswer ? 'checkmark' : 'copy-outline'} size={16} color={copied === codeAnswer ? C.accent : C.text} />
+                      <Text style={{ color: copied === codeAnswer ? C.accent : C.text, fontWeight: '700', fontSize: 13 }}>
+                        {copied === codeAnswer ? 'Көшірілді' : 'Көшіру'}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => Share.share({ message: codeAnswer, title: 'Dux AI Code Project' }).catch(() => {})}
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 14, backgroundColor: C.accent }}
+                    >
+                      <Ionicons name="folder-open-outline" size={16} color={C.accentInk} />
+                      <Text style={{ color: C.accentInk, fontWeight: '700', fontSize: 13 }}>Телефон / Termux</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <RichText text={codeAnswer} onCopy={copyText} copied={copied} />
+                </View>
+              )}
             </ScrollView>
           </SafeAreaView>
         </SafeAreaProvider>
