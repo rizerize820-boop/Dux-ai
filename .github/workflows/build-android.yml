@@ -2,6 +2,13 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: 'Не жаңалық (әр жол бөлек)'
+        required: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -24,11 +31,16 @@ jobs:
           cp -r assets/. app/assets/
           cd app
           npm install
-          npx expo install expo-image-picker expo-document-picker @react-native-async-storage/async-storage react-native-safe-area-context react-native-screens @expo/vector-icons @supabase/supabase-js react-native-url-polyfill expo-clipboard expo-font expo-audio expo-notifications
+          npx expo install expo-image-picker expo-document-picker @react-native-async-storage/async-storage react-native-safe-area-context react-native-screens @expo/vector-icons @supabase/supabase-js react-native-url-polyfill expo-clipboard expo-font expo-audio expo-notifications expo-file-system expo-intent-launcher
           printf "EXPO_PUBLIC_GEMINI_API_KEY=%s\n" "${{ secrets.GEMINI_API_KEY }}" > .env
           printf "EXPO_PUBLIC_GROQ_API_KEY=%s\n" "${{ secrets.GROQ_API_KEY }}" >> .env
           printf "EXPO_PUBLIC_MISTRAL_API_KEY=%s\n" "${{ secrets.MISTRAL_API_KEY }}" >> .env
           printf "EXPO_PUBLIC_CEREBRAS_API_KEY=%s\n" "${{ secrets.CEREBRAS_API_KEY }}" >> .env
+      - name: Set version
+        working-directory: app
+        run: |
+          node -e "const f=require('fs');const j=JSON.parse(f.readFileSync('app.json'));j.expo.android.versionCode=${{ github.run_number }};f.writeFileSync('app.json',JSON.stringify(j,null,2))"
+          echo "EXPO_PUBLIC_BUILD_NUMBER=${{ github.run_number }}" >> .env
       - name: Generate Android project
         working-directory: app
         run: npx expo prebuild --platform android --non-interactive
@@ -43,3 +55,9 @@ jobs:
           path: app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: ${{ inputs.notes }}
+        run: gh release create "${{ github.run_number }}" app/android/app/build/outputs/apk/release/app-release.apk --title "Dux AI ${{ github.run_number }}" --notes "$NOTES" --latest

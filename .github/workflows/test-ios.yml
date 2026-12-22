@@ -21,7 +21,7 @@ jobs:
           cp ../src/*.js ../src/app.json .
           rm -rf assets && cp -r ../src/assets ./assets
           npm install
-          npx expo install expo-image-picker expo-document-picker @react-native-async-storage/async-storage react-native-safe-area-context react-native-screens @expo/vector-icons @supabase/supabase-js react-native-url-polyfill expo-clipboard expo-font expo-asset expo-constants expo-audio expo-notifications
+          npx expo install expo-image-picker expo-document-picker @react-native-async-storage/async-storage react-native-safe-area-context react-native-screens @expo/vector-icons @supabase/supabase-js react-native-url-polyfill expo-clipboard expo-font expo-asset expo-constants expo-audio expo-notifications expo-file-system expo-intent-launcher
           npx expo install --fix
           npm dedupe || true
           npx expo-doctor || true

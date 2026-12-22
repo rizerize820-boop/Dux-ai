@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -12,6 +13,8 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as IntentLauncher from 'expo-intent-launcher';
 
 const RELEASE_URL = 'https://api.github.com/repos/rizerize820-boop/Dux-ai/releases/latest';
 const CURRENT_BUILD = Number(process.env.EXPO_PUBLIC_BUILD_NUMBER || 0);
@@ -75,7 +78,7 @@ export default function UpdateGate({ children }) {
       .then((d) => {
         if (!d || !d.tag_name) return;
         const apk = Array.isArray(d.assets) ? d.assets.find((a) => String(a.name || '').endsWith('.apk')) : null;
-        if (apk && isNewer(d.tag_name)) {
+        if (Platform.OS === 'android' && apk && isNewer(d.tag_name)) {
           const parsedNotes = parseNotes(d.body);
           setUpdate({
             url: apk.browser_download_url,
@@ -129,36 +132,40 @@ export default function UpdateGate({ children }) {
     };
   }, [update, arrowBounce, cardFade, cardScale, glowPulse]);
 
-  const startDownload = () => {
+  const startDownload = async () => {
     if (!update || downloading) return;
     setDownloading(true);
     setPct(0);
     setStep(0);
     barAnim.setValue(0);
-
-    // Жылы прогресс анимациясы → браузер арқылы APK жүктеуге өтеді
-    let current = 0;
-    const iv = setInterval(() => {
-      current += Math.floor(10 + Math.random() * 14);
-      if (current >= 100) {
-        current = 100;
-        clearInterval(iv);
-        setPct(100);
-        setStep(2);
-        Animated.timing(barAnim, { toValue: 1, duration: 200, useNativeDriver: false }).start(() => {
-          Linking.openURL(update.url).catch(() => {});
-          setTimeout(() => {
-            setDownloading(false);
-            setPct(0);
-            setStep(0);
-          }, 900);
-        });
-      } else {
-        setPct(current);
-        if (current >= 70) setStep(1);
-        Animated.timing(barAnim, { toValue: current / 100, duration: 160, useNativeDriver: false }).start();
-      }
-    }, 180);
+    try {
+      const file = FileSystem.cacheDirectory + 'dux-ai-' + update.tag + '.apk';
+      const task = FileSystem.createDownloadResumable(update.url, file, {}, (e) => {
+        const total = e.totalBytesExpectedToWrite > 0 ? e.totalBytesExpectedToWrite : update.size;
+        if (!total) return;
+        const k = Math.min(1, e.totalBytesWritten / total);
+        setPct(Math.round(k * 100));
+        barAnim.setValue(k);
+      });
+      const res = await task.downloadAsync();
+      setStep(1);
+      const info = await FileSystem.getInfoAsync(file);
+      if (!res || res.status !== 200 || (update.size && info.size !== update.size)) throw new Error('bad file');
+      setPct(100);
+      barAnim.setValue(1);
+      setStep(2);
+      const uri = await FileSystem.getContentUriAsync(file);
+      await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+        data: uri,
+        flags: 1,
+        type: 'application/vnd.android.package-archive',
+      });
+    } catch (e) {
+      // Жүктеу не орнату болмаса, браузер арқылы
+      Linking.openURL(update.url).catch(() => {});
+    } finally {
+      setDownloading(false);
+    }
   };
 
   if (checking) {

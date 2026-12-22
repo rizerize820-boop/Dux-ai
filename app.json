@@ -20,7 +20,8 @@
       }
     },
     "android": {
-      "package": "com.dux.ai"
+      "package": "com.dux.ai",
+      "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"]
     },
     "plugins": [
       [
